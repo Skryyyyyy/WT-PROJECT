@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repositories - GitFlow Automator</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>⚡ GitFlow</h2>
+            </div>
+            <nav class="nav">
+                <a href="/dashboard" class="nav-link">
+                    <span class="icon">📊</span> Dashboard
+                </a>
+                <a href="/repositories" class="nav-link active">
+                    <span class="icon">📦</span> Repositories
+                </a>
+                <a href="/workflows" class="nav-link">
+                    <span class="icon">🔄</span> Workflows
+                </a>
+                <a href="/commits" class="nav-link">
+                    <span class="icon">📝</span> Commits
+                </a>
+                <a href="/history" class="nav-link">
+                    <span class="icon">📜</span> History
+                </a>
+                <a href="/logs" class="nav-link">
+                    <span class="icon">📋</span> Logs
+                </a>
+                <a href="/git-push" class="nav-link">
+                    <span class="icon">🚀</span> Git Push Guide
+                </a>
+                <a href="/settings" class="nav-link">
+                    <span class="icon">⚙️</span> Settings
+                </a>
+                <a href="/documentation" class="nav-link">
+                    <span class="icon">📖</span> Documentation
+                </a>
+                <a href="/" class="nav-link nav-logout" id="logoutBtn">
+                    <span class="icon">🚪</span> Logout
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div>
+                    <h1>📦 Repositories</h1>
+                    <p>Manage your Git repositories from Gitea</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="syncBtn">
+                        🔄 Sync from Gitea
+                    </button>
+                    <button class="btn btn-primary" id="createRepoBtn">
+                        ➕ New Repository
+                    </button>
+                </div>
+            </header>
+
+            <!-- Gitea Connection Status -->
+            <div class="card" id="giteaStatus" style="display: none;">
+                <div class="card-header">
+                    <h3>Gitea Connection</h3>
+                </div>
+                <div class="card-body">
+                    <div id="connectionStatus"></div>
+                </div>
+            </div>
+
+            <!-- Repository Stats -->
+            <div class="stats-grid" id="statsSection" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Total Repositories</p>
+                        <p class="stat-value" id="totalRepos">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🔒</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Private</p>
+                        <p class="stat-value" id="privateRepos">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🌍</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Public</p>
+                        <p class="stat-value" id="publicRepos">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⭐</div>
+                    <div class="stat-info">
+                        <p class="stat-label">Total Stars</p>
+                        <p class="stat-value" id="totalStars">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Repositories List -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Your Repositories</h3>
+                    <input type="text" id="searchRepo" class="form-input" placeholder="Search repositories..." style="max-width: 300px;">
+                </div>
+                <div class="card-body">
+                    <div id="repositoriesList">
+                        <div class="loading">Loading repositories...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Repository Modal -->
+    <div id="createRepoModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create New Repository</h2>
+                <button class="modal-close" onclick="closeModal('createRepoModal')">&times;</button>
+            </div>
+            <form id="createRepoForm">
+                <div class="form-group">
+                    <label>Repository Name *</label>
+                    <input type="text" id="repoName" class="form-input" required placeholder="my-awesome-project">
+                    <small>Letters, numbers, hyphens, and underscores only</small>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="repoDescription" class="form-input" rows="3" placeholder="A short description of your project"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="repoPrivate">
+                        <span>Private repository</span>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="repoAutoInit" checked>
+                        <span>Initialize with README</span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('createRepoModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Repository</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Repository Details Modal -->
+    <div id="repoDetailsModal" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2 id="repoDetailName"></h2>
+                <button class="modal-close" onclick="closeModal('repoDetailsModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="repoDetails">
+                <!-- Details will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        let repositories = [];
+
+        // Check authentication
+        if (!isAuthenticated()) {
+            window.location.href = '/login';
+        }
+
+        // Load repositories on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            testGiteaConnection();
+            loadRepositories();
+            
+            document.getElementById('createRepoBtn').addEventListener('click', () => {
+                document.getElementById('createRepoModal').style.display = 'flex';
+            });
+            
+            document.getElementById('syncBtn').addEventListener('click', syncRepositories);
+            document.getElementById('createRepoForm').addEventListener('submit', createRepository);
+            document.getElementById('searchRepo').addEventListener('input', filterRepositories);
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+        });
+
+        // Test Gitea connection
+        async function testGiteaConnection() {
+            try {
+                const data = await api('/api/repositories/test/connection');
+                const statusDiv = document.getElementById('connectionStatus');
+                const statusCard = document.getElementById('giteaStatus');
+                
+                statusCard.style.display = 'block';
+                
+                if (data.success) {
+                    statusDiv.innerHTML = `
+                        <div style="color: var(--success); display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 24px;">✅</span>
+                            <div>
+                                <strong>Connected to Gitea</strong>
+                                <p style="margin: 5px 0 0 0; color: var(--text-secondary);">
+                                    Version: ${data.data.version} | URL: ${data.data.url}
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `
+                        <div style="color: var(--error); display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 24px;">❌</span>
+                            <div>
+                                <strong>Failed to connect to Gitea</strong>
+                                <p style="margin: 5px 0 0 0;">${data.error}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error testing Gitea connection:', error);
+            }
+        }
+
+        // Load repositories
+        async function loadRepositories() {
+            try {
+                const data = await api('/api/repositories');
+                repositories = data.data || [];
+                updateStats();
+                renderRepositories();
+            } catch (error) {
+                document.getElementById('repositoriesList').innerHTML = `
+                    <div class="error-message">Failed to load repositories: ${error.message}</div>
+                `;
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            const statsSection = document.getElementById('statsSection');
+            if (repositories.length > 0) {
+                statsSection.style.display = 'grid';
+                
+                const privateCount = repositories.filter(r => r.isPrivate).length;
+                const publicCount = repositories.length - privateCount;
+                const totalStars = repositories.reduce((sum, r) => sum + (r.stars || 0), 0);
+                
+                document.getElementById('totalRepos').textContent = repositories.length;
+                document.getElementById('privateRepos').textContent = privateCount;
+                document.getElementById('publicRepos').textContent = publicCount;
+                document.getElementById('totalStars').textContent = totalStars;
+            }
+        }
+
+        // Render repositories
+        function renderRepositories() {
+            const container = document.getElementById('repositoriesList');
+            
+            if (repositories.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📦</div>
+                        <h3>No Repositories Yet</h3>
+                        <p>Create your first repository or sync from Gitea</p>
+                        <button class="btn btn-primary" onclick="document.getElementById('createRepoBtn').click()">
+                            Create Repository
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = repositories.map(repo => `
+                <div class="repo-card">
+                    <div class="repo-header">
+                        <div>
+                            <h3 class="repo-name">
+                                <a href="${repo.htmlUrl}" target="_blank">${repo.name}</a>
+                                ${repo.isPrivate ? '<span class="badge badge-secondary">Private</span>' : '<span class="badge badge-success">Public</span>'}
+                            </h3>
+                            <p class="repo-description">${repo.description || 'No description'}</p>
+                        </div>
+                        <div class="repo-actions">
+                            <button class="btn btn-sm btn-secondary" onclick="viewRepo('${repo._id}')">
+                                View Details
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteRepo('${repo._id}', '${repo.name}')">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                    <div class="repo-meta">
+                        ${repo.language ? `<span class="repo-meta-item"><span class="lang-dot"></span> ${repo.language}</span>` : ''}
+                        <span class="repo-meta-item">⭐ ${repo.stars || 0}</span>
+                        <span class="repo-meta-item">🔱 ${repo.forks || 0}</span>
+                        <span class="repo-meta-item">👁️ ${repo.watchers || 0}</span>
+                        <span class="repo-meta-item">📅 ${formatDate(repo.updatedAt)}</span>
+                    </div>
+                    <div class="repo-urls">
+                        <div class="url-group">
+                            <label>HTTPS:</label>
+                            <input type="text" readonly value="${repo.cloneUrl}" class="clone-url" onclick="this.select()">
+                        </div>
+                        <div class="url-group">
+                            <label>SSH:</label>
+                            <input type="text" readonly value="${repo.sshUrl}" class="clone-url" onclick="this.select()">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Filter repositories
+        function filterRepositories(e) {
+            const search = e.target.value.toLowerCase();
+            const filtered = repositories.filter(repo =>
+                repo.name.toLowerCase().includes(search) ||
+                repo.description.toLowerCase().includes(search)
+            );
+            
+            const container = document.getElementById('repositoriesList');
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No repositories match your search</p></div>';
+                return;
+            }
+            
+            // Render filtered results
+            repositories = filtered;
+            renderRepositories();
+            repositories = [...repositories]; // Reset
+        }
+
+        // Sync repositories from Gitea
+        async function syncRepositories() {
+            const syncBtn = document.getElementById('syncBtn');
+            syncBtn.disabled = true;
+            syncBtn.textContent = '⏳ Syncing...';
+            
+            try {
+                const data = await api('/api/repositories/sync', 'POST');
+                showNotification(data.message || 'Repositories synced successfully', 'success');
+                await loadRepositories();
+            } catch (error) {
+                showNotification('Failed to sync repositories: ' + error.message, 'error');
+            } finally {
+                syncBtn.disabled = false;
+                syncBtn.textContent = '🔄 Sync from Gitea';
+            }
+        }
+
+        // Create repository
+        async function createRepository(e) {
+            e.preventDefault();
+            
+            const data = {
+                name: document.getElementById('repoName').value.trim(),
+                description: document.getElementById('repoDescription').value.trim(),
+                isPrivate: document.getElementById('repoPrivate').checked,
+                autoInit: document.getElementById('repoAutoInit').checked
+            };
+            
+            try {
+                await api('/api/repositories', 'POST', data);
+                showNotification('Repository created successfully', 'success');
+                closeModal('createRepoModal');
+                document.getElementById('createRepoForm').reset();
+                await loadRepositories();
+            } catch (error) {
+                showNotification('Failed to create repository: ' + error.message, 'error');
+            }
+        }
+
+        // View repository details
+        async function viewRepo(id) {
+            const modal = document.getElementById('repoDetailsModal');
+            const detailsDiv = document.getElementById('repoDetails');
+            const repo = repositories.find(r => r._id === id);
+            
+            if (!repo) return;
+            
+            document.getElementById('repoDetailName').textContent = repo.name;
+            modal.style.display = 'flex';
+            
+            detailsDiv.innerHTML = '<div class="loading">Loading details...</div>';
+            
+            try {
+                const data = await api(`/api/repositories/${id}`);
+                const repoData = data.data;
+                
+                detailsDiv.innerHTML = `
+                    <div class="repo-detail-section">
+                        <h3>Repository Information</h3>
+                        <p><strong>Full Name:</strong> ${repoData.fullName}</p>
+                        <p><strong>Description:</strong> ${repoData.description || 'No description'}</p>
+                        <p><strong>Language:</strong> ${repoData.language || 'Not specified'}</p>
+                        <p><strong>Default Branch:</strong> ${repoData.defaultBranch}</p>
+                        <p><strong>Visibility:</strong> ${repoData.isPrivate ? 'Private' : 'Public'}</p>
+                    </div>
+                    <div class="repo-detail-section">
+                        <h3>Statistics</h3>
+                        <p><strong>Stars:</strong> ${repoData.stars}</p>
+                        <p><strong>Forks:</strong> ${repoData.forks}</p>
+                        <p><strong>Watchers:</strong> ${repoData.watchers}</p>
+                        <p><strong>Open Issues:</strong> ${repoData.openIssues}</p>
+                        <p><strong>Size:</strong> ${formatBytes(repoData.size * 1024)}</p>
+                    </div>
+                    <div class="repo-detail-section">
+                        <h3>URLs</h3>
+                        <p><strong>Web:</strong> <a href="${repoData.htmlUrl}" target="_blank">${repoData.htmlUrl}</a></p>
+                        <p><strong>Clone (HTTPS):</strong> <input type="text" readonly value="${repoData.cloneUrl}" class="clone-url" onclick="this.select()"></p>
+                        <p><strong>Clone (SSH):</strong> <input type="text" readonly value="${repoData.sshUrl}" class="clone-url" onclick="this.select()"></p>
+                    </div>
+                    <div class="repo-detail-section">
+                        <h3>Webhook</h3>
+                        <p><strong>Status:</strong> ${repoData.webhookActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-secondary">Inactive</span>'}</p>
+                        ${!repoData.webhookActive ? '<button class="btn btn-primary" onclick="createWebhook(\'' + id + '\')">Create Webhook</button>' : ''}
+                    </div>
+                    <div class="repo-detail-section">
+                        <h3>Actions</h3>
+                        <button class="btn btn-primary" onclick="window.open('${repoData.htmlUrl}', '_blank')">Open in Gitea</button>
+                        <button class="btn btn-secondary" onclick="window.location.href='/commits?repo=${id}'">View Commits</button>
+                    </div>
+                `;
+            } catch (error) {
+                detailsDiv.innerHTML = `<div class="error-message">Failed to load details: ${error.message}</div>`;
+            }
+        }
+
+        // Delete repository
+        async function deleteRepo(id, name) {
+            if (!confirm(`Are you sure you want to delete repository "${name}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                await api(`/api/repositories/${id}`, 'DELETE');
+                showNotification('Repository deleted successfully', 'success');
+                await loadRepositories();
+            } catch (error) {
+                showNotification('Failed to delete repository: ' + error.message, 'error');
+            }
+        }
+
+        // Create webhook
+        async function createWebhook(id) {
+            try {
+                await api(`/api/repositories/${id}/webhook`, 'POST');
+                showNotification('Webhook created successfully', 'success');
+                closeModal('repoDetailsModal');
+                await loadRepositories();
+            } catch (error) {
+                showNotification('Failed to create webhook: ' + error.message, 'error');
+            }
+        }
+
+        // Helper functions
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function showNotification(message, type) {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                background: ${type === 'success' ? 'var(--success)' : 'var(--error)'};
+                color: white;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+
+    <style>
+        .repo-card {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            background: var(--card-bg);
+        }
+
+        .repo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .repo-name {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .repo-name a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .repo-name a:hover {
+            text-decoration: underline;
+        }
+
+        .repo-description {
+            margin: 0;
+            color: var(--text-secondary);
+        }
+
+        .repo-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .repo-meta {
+            display: flex;
+            gap: 15px;
+            padding: 10px 0;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            margin: 15px 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .repo-urls {
+            display: grid;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .url-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .url-group label {
+            min-width: 60px;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+        }
+
+        .clone-url {
+            flex: 1;
+            padding: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .clone-url:focus {
+            outline: 2px solid var(--primary);
+        }
+
+        .repo-detail-section {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .repo-detail-section:last-child {
+            border-bottom: none;
+        }
+
+        .repo-detail-section h3 {
+            margin-top: 0;
+            color: var(--primary);
+        }
+
+        .modal-large {
+            max-width: 800px;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+    </style>
+</body>
+</html>

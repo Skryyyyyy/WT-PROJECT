@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logs - GitFlow Automator</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  
+  <!-- Mobile Menu Toggle -->
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a href="/dashboard.html" class="sidebar-brand">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      GitFlow
+    </a>
+    
+    <nav class="sidebar-nav">
+      <a href="/dashboard.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-home"></use></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/repositories.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-package"></use></svg>
+        <span>Repositories</span>
+      </a>
+      <a href="/workflows.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-workflow"></use></svg>
+        <span>Workflows</span>
+      </a>
+      <a href="/workflow-builder.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-builder"></use></svg>
+        <span>Workflow Builder</span>
+      </a>
+      <a href="/commits.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-commit"></use></svg>
+        <span>Commits</span>
+      </a>
+      <a href="/history.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-history"></use></svg>
+        <span>Run History</span>
+      </a>
+      <a href="/logs.html" class="sidebar-link active">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logs"></use></svg>
+        <span>Logs</span>
+      </a>
+      <a href="/git-push.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-rocket"></use></svg>
+        <span>Git Push</span>
+      </a>
+      <a href="/settings.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-settings"></use></svg>
+        <span>Settings</span>
+      </a>
+      <a href="/documentation.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-book"></use></svg>
+        <span>Documentation</span>
+      </a>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <a href="#" class="sidebar-link" onclick="logout()">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logout"></use></svg>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">System Logs</h1>
+        <p class="page-description">View execution logs and system events</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="downloadLogs()">
+          <svg class="icon"><use href="/icons.svg#icon-download"></use></svg>
+          Download
+        </button>
+        <button class="btn btn-primary" onclick="loadLogs()">
+          <svg class="icon"><use href="/icons.svg#icon-refresh"></use></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- Log Filters -->
+    <div class="log-toolbar">
+      <div class="log-filters">
+        <button class="filter-btn active" data-level="all" onclick="filterLogs('all')">
+          All Logs
+        </button>
+        <button class="filter-btn" data-level="success" onclick="filterLogs('success')">
+          <span class="filter-dot" style="background: var(--success);"></span>
+          Success
+        </button>
+        <button class="filter-btn" data-level="failed" onclick="filterLogs('failed')">
+          <span class="filter-dot" style="background: var(--danger);"></span>
+          Failed
+        </button>
+        <button class="filter-btn" data-level="running" onclick="filterLogs('running')">
+          <span class="filter-dot" style="background: var(--warning);"></span>
+          Running
+        </button>
+      </div>
+      <div class="log-search">
+        <svg class="icon icon-sm"><use href="/icons.svg#icon-search"></use></svg>
+        <input type="text" id="logSearch" placeholder="Search logs..." oninput="searchLogs()">
+      </div>
+    </div>
+
+    <!-- Logs Viewer -->
+    <div class="logs-container">
+      <div id="logsContent" class="logs-terminal">
+        <!-- Logs will appear here -->
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    let allLogs = [];
+    let filteredLogs = [];
+    let currentFilter = 'all';
+
+    // Check authentication
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!getToken()) {
+        window.location.href = '/login.html';
+        return;
+      }
+      await loadLogs();
+    });
+
+    // Mobile sidebar toggle
+    function toggleSidebar() {
+      document.querySelector('.sidebar').classList.toggle('open');
+      document.querySelector('.sidebar-overlay').classList.toggle('active');
+    }
+
+    // Load logs
+    async function loadLogs() {
+      try {
+        showLoadingState('logsContent', 'table-row', 5);
+        
+        const response = await fetch(`${API_URL}/logs`, {
+          headers: {
+            'Authorization': `Bearer ${getToken()}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to load logs');
+        }
+        
+        allLogs = await response.json();
+        filteredLogs = allLogs;
+        
+        displayLogs(filteredLogs);
+        Toast.success(`Loaded ${allLogs.length} log entries`);
+      } catch (error) {
+        console.error('Error loading logs:', error);
+        Toast.error('Failed to load logs. Please try again.');
+        document.getElementById('logsContent').innerHTML = '';
+      }
+    }
+
+    // Display logs
+    function displayLogs(logs) {
+      const container = document.getElementById('logsContent');
+      
+      if (!logs || logs.length === 0) {
+        showEmptyState('logsContent', {
+          icon: 'logs',
+          title: 'No logs found',
+          description: currentFilter === 'all' 
+            ? 'No logs have been generated yet. Run a workflow to see execution logs here.'
+            : `No logs found with status "${currentFilter}". Try a different filter.`,
+          actionText: currentFilter === 'all' ? 'View Workflows' : 'Clear Filter',
+          actionHandler: currentFilter === 'all' ? 'window.location.href="/workflows.html"' : 'filterLogs("all")'
+        });
+        return;
+      }
+      
+      container.innerHTML = logs.map((log, index) => {
+        const statusColor = getStatusColor(log.status);
+        const statusIcon = getStatusIcon(log.status);
+        
+        return `
+          <div class="log-entry" data-status="${log.status}">
+            <div class="log-line-number">${index + 1}</div>
+            <div class="log-status" style="color: ${statusColor};">
+              <svg class="icon icon-sm"><use href="/icons.svg#icon-${statusIcon}"></use></svg>
+              <span class="log-status-badge" style="background: ${statusColor};">${log.status.toUpperCase()}</span>
+            </div>
+            <div class="log-content">
+              <div class="log-header">
+                <span class="log-step">${escapeHtml(log.stepName || 'System')}</span>
+                <span class="log-timestamp">${formatTimestamp(log.timestamp)}</span>
+              </div>
+              ${log.executionId ? `
+                <div class="log-execution-id">
+                  <svg class="icon icon-sm"><use href="/icons.svg#icon-workflow"></use></svg>
+                  <code>${log.executionId}</code>
+                  <button class="btn-icon" onclick="copyToClipboard('${log.executionId}')" title="Copy execution ID">
+                    <svg class="icon icon-sm"><use href="/icons.svg#icon-copy"></use></svg>
+                  </button>
+                </div>
+              ` : ''}
+              ${log.output ? `
+                <div class="log-output">
+                  <div class="log-output-header">Output:</div>
+                  <pre>${escapeHtml(log.output)}</pre>
+                </div>
+              ` : ''}
+              ${log.error ? `
+                <div class="log-error">
+                  <div class="log-error-header">
+                    <svg class="icon icon-sm"><use href="/icons.svg#icon-alert"></use></svg>
+                    Error:
+                  </div>
+                  <pre>${escapeHtml(log.error)}</pre>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Filter logs by status
+    function filterLogs(level) {
+      currentFilter = level;
+      
+      // Update active button
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.level === level) {
+          btn.classList.add('active');
+        }
+      });
+      
+      // Filter logs
+      if (level === 'all') {
+        filteredLogs = allLogs;
+      } else {
+        filteredLogs = allLogs.filter(log => log.status === level);
+      }
+      
+      // Apply search if exists
+      const searchTerm = document.getElementById('logSearch').value;
+      if (searchTerm) {
+        searchLogs();
+      } else {
+        displayLogs(filteredLogs);
+      }
+    }
+
+    // Search logs
+    function searchLogs() {
+      const searchTerm = document.getElementById('logSearch').value.toLowerCase();
+      
+      if (!searchTerm) {
+        displayLogs(filteredLogs);
+        return;
+      }
+      
+      const searchResults = filteredLogs.filter(log => {
+        return (
+          (log.stepName && log.stepName.toLowerCase().includes(searchTerm)) ||
+          (log.executionId && log.executionId.toLowerCase().includes(searchTerm)) ||
+          (log.output && log.output.toLowerCase().includes(searchTerm)) ||
+          (log.error && log.error.toLowerCase().includes(searchTerm))
+        );
+      });
+      
+      displayLogs(searchResults);
+    }
+
+    // Download logs
+    function downloadLogs() {
+      if (allLogs.length === 0) {
+        Toast.warning('No logs to download');
+        return;
+      }
+      
+      const logsText = allLogs.map(log => {
+        const timestamp = new Date(log.timestamp).toISOString();
+        let text = `[${timestamp}] [${log.status.toUpperCase()}] ${log.stepName || 'System'}`;
+        if (log.executionId) text += `\nExecution ID: ${log.executionId}`;
+        if (log.output) text += `\nOutput: ${log.output}`;
+        if (log.error) text += `\nError: ${log.error}`;
+        return text;
+      }).join('\n\n' + '='.repeat(80) + '\n\n');
+      
+      const blob = new Blob([logsText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gitflow-logs-${new Date().toISOString().split('T')[0]}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      Toast.success('Logs downloaded successfully!');
+    }
+
+    // Helper functions
+    function getStatusColor(status) {
+      const colors = {
+        'success': 'var(--success)',
+        'failed': 'var(--danger)',
+        'running': 'var(--warning)',
+        'pending': 'var(--info)'
+      };
+      return colors[status] || 'var(--text-tertiary)';
+    }
+
+    function getStatusIcon(status) {
+      const icons = {
+        'success': 'check',
+        'failed': 'x',
+        'running': 'loader',
+        'pending': 'alert'
+      };
+      return icons[status] || 'alert';
+    }
+
+    function formatTimestamp(timestamp) {
+      const date = new Date(timestamp);
+      const now = new Date();
+      const diff = now - date;
+      
+      // Show full timestamp if older than 24 hours
+      if (diff > 86400000) {
+        return date.toLocaleString();
+      }
+      
+      // Show relative time
+      const seconds = Math.floor(diff / 1000);
+      const minutes = Math.floor(seconds / 60);
+      const hours = Math.floor(minutes / 60);
+      
+      if (hours > 0) return `${hours}h ago`;
+      if (minutes > 0) return `${minutes}m ago`;
+      return `${seconds}s ago`;
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        Toast.success('Copied to clipboard!');
+      }).catch(() => {
+        Toast.error('Failed to copy.');
+      });
+    }
+
+    // Logout
+    function logout() {
+      removeToken();
+      window.location.href = '/login.html';
+    }
+  </script>
+
+  <style>
+    .log-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+      padding: var(--space-4);
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+    }
+
+    .log-filters {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-4);
+      border: 1px solid var(--border-color);
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: var(--radius);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .filter-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .log-search {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      min-width: 250px;
+    }
+
+    .log-search input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .logs-container {
+      background: #1a1d23;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .logs-terminal {
+      font-family: 'Courier New', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e0e0e0;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      display: grid;
+      grid-template-columns: 50px 120px 1fr;
+      gap: var(--space-3);
+      padding: var(--space-4);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      transition: background 0.2s ease;
+    }
+
+    .log-entry:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .log-line-number {
+      color: #666;
+      text-align: right;
+      user-select: none;
+      font-size: 12px;
+    }
+
+    .log-status {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+    }
+
+    .log-status-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius);
+      font-size: 11px;
+      font-weight: 600;
+      color: white;
+    }
+
+    .log-content {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .log-step {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .log-timestamp {
+      color: #888;
+      font-size: 12px;
+    }
+
+    .log-execution-id {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2);
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius);
+      font-size: 12px;
+    }
+
+    .log-execution-id code {
+      flex: 1;
+      color: #888;
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: var(--radius);
+      transition: all 0.2s ease;
+    }
+
+    .btn-icon:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--primary);
+    }
+
+    .log-output,
+    .log-error {
+      margin-top: var(--space-2);
+      padding: var(--space-3);
+      border-radius: var(--radius);
+      background: rgba(0, 0, 0, 0.3);
+    }
+
+    .log-error {
+      background: rgba(235, 87, 87, 0.2);
+      border-left: 3px solid var(--danger);
+    }
+
+    .log-output-header,
+    .log-error-header {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-weight: 600;
+      margin-bottom: var(--space-2);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .log-error-header {
+      color: var(--danger);
+    }
+
+    .log-output pre,
+    .log-error pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 768px) {
+      .log-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .log-search {
+        min-width: 100%;
+      }
+
+      .log-entry {
+        grid-template-columns: 1fr;
+      }
+
+      .log-line-number {
+        display: none;
+      }
+    }
+  </style>
+</body>
+</html>

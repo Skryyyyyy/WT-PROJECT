@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - GitFlow Automator</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a href="/dashboard.html" class="sidebar-brand">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      GitFlow
+    </a>
+
+    <nav class="sidebar-nav">
+      <a href="/dashboard.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-home"></use></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/repositories.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-package"></use></svg>
+        <span>Repositories</span>
+      </a>
+      <a href="/workflows.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-workflow"></use></svg>
+        <span>Workflows</span>
+      </a>
+      <a href="/workflow-builder.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-builder"></use></svg>
+        <span>Workflow Builder</span>
+      </a>
+      <a href="/commits.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-commit"></use></svg>
+        <span>Commits</span>
+      </a>
+      <a href="/history.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-history"></use></svg>
+        <span>Run History</span>
+      </a>
+      <a href="/logs.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logs"></use></svg>
+        <span>Logs</span>
+      </a>
+      <a href="/git-push.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-rocket"></use></svg>
+        <span>Git Push</span>
+      </a>
+      <a href="/settings.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-settings"></use></svg>
+        <span>Settings</span>
+      </a>
+      <a href="/documentation.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-book"></use></svg>
+        <span>Documentation</span>
+      </a>
+      <a href="/admin.html" class="sidebar-link active">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-shield"></use></svg>
+        <span>Admin Panel</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="#" onclick="logout()" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logout"></use></svg>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Admin Panel</h1>
+        <p class="page-description">Manage users, monitor system performance, and view analytics</p>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid-4">
+      <div class="stat-card">
+        <svg class="stat-icon blue"><use href="/icons.svg#icon-user"></use></svg>
+        <div class="stat-content">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-value" id="totalUsers">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <svg class="stat-icon purple"><use href="/icons.svg#icon-workflow"></use></svg>
+        <div class="stat-content">
+          <div class="stat-label">Total Workflows</div>
+          <div class="stat-value" id="totalWorkflows">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <svg class="stat-icon green"><use href="/icons.svg#icon-check"></use></svg>
+        <div class="stat-content">
+          <div class="stat-label">Total Executions</div>
+          <div class="stat-value" id="totalExecutions">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <svg class="stat-icon orange"><use href="/icons.svg#icon-alert"></use></svg>
+        <div class="stat-content">
+          <div class="stat-label">Success Rate</div>
+          <div class="stat-value" id="successRate">0%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics Grid -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <svg class="icon"><use href="/icons.svg#icon-workflow"></use></svg>
+          Node Usage Statistics
+        </div>
+        <div class="card-body">
+          <div id="nodeStats" style="font-family: var(--font-mono); font-size: 13px;">
+            <div style="text-align: center; padding: 40px; color: var(--text-tertiary);">
+              <svg class="icon icon-lg" style="margin-bottom: 12px;"><use href="/icons.svg#icon-loader"></use></svg>
+              <div>Loading statistics...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <svg class="icon"><use href="/icons.svg#icon-history"></use></svg>
+          Recent Activity
+        </div>
+        <div class="card-body">
+          <div id="recentActivity" style="font-size: 13px; max-height: 300px; overflow-y: auto;">
+            <div style="text-align: center; padding: 40px; color: var(--text-tertiary);">
+              <svg class="icon icon-lg" style="margin-bottom: 12px;"><use href="/icons.svg#icon-loader"></use></svg>
+              <div>Loading activity...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+      <div class="card-header">
+        <svg class="icon"><use href="/icons.svg#icon-user"></use></svg>
+        All Users
+      </div>
+      <div class="card-body" style="padding: 0;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Organization</th>
+              <th>Role</th>
+              <th>Workflows</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody id="usersTable">
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 40px;">
+                <svg class="icon icon-lg" style="color: var(--text-tertiary); margin-bottom: 12px;"><use href="/icons.svg#icon-loader"></use></svg>
+                <div style="color: var(--text-secondary);">Loading users...</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    if (!requireAuth()) {
+      // Already redirected
+    }
+
+    // Check if user is admin
+    const user = getUser();
+    if (user && user.role !== 'admin') {
+      Toast.error('Access denied. Admin privileges required.');
+      setTimeout(() => {
+        window.location.href = '/dashboard.html';
+      }, 2000);
+    }
+
+    async function loadAdminData() {
+      try {
+        // Load workflows and executions
+        const workflows = await apiRequest('/workflows');
+        const executions = await apiRequest('/executions');
+
+        // Calculate statistics
+        document.getElementById('totalUsers').textContent = '1'; // Mock - would come from admin API
+        document.getElementById('totalWorkflows').textContent = workflows.length;
+        document.getElementById('totalExecutions').textContent = executions.length;
+
+        const successCount = executions.filter(e => e.status === 'success').length;
+        const successRate = executions.length > 0 
+          ? Math.round((successCount / executions.length) * 100) 
+          : 0;
+        document.getElementById('successRate').textContent = successRate + '%';
+
+        // Node usage statistics
+        const nodeUsage = {};
+        workflows.forEach(w => {
+          w.nodes?.forEach(node => {
+            const nodeType = node.subtype || node.type;
+            nodeUsage[nodeType] = (nodeUsage[nodeType] || 0) + 1;
+          });
+        });
+
+        const nodeStatsHtml = Object.entries(nodeUsage)
+          .sort((a, b) => b[1] - a[1])
+          .map(([type, count]) => `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 12px; background: var(--bg-secondary); border-radius: var(--radius); border: 1px solid var(--border-color);">
+              <span style="text-transform: capitalize; color: var(--text-primary);">${type}</span>
+              <span class="badge badge-primary">${count}</span>
+            </div>
+          `).join('');
+
+        document.getElementById('nodeStats').innerHTML = nodeStatsHtml || 
+          '<div style="text-align: center; padding: 40px; color: var(--text-tertiary);"><svg class="icon icon-lg" style="margin-bottom: 12px;"><use href="/icons.svg#icon-workflow"></use></svg><div>No node usage data</div></div>';
+
+        // Recent activity
+        const recentActivityHtml = executions
+          .slice(0, 10)
+          .map(exec => `
+            <div style="padding: 12px 0; border-bottom: 1px solid var(--border-color);">
+              <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 4px;">
+                <div style="font-weight: 600; color: var(--text-primary);">${exec.workflowId?.workflowName || 'Unknown'}</div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px;">
+                <span>${formatDate(exec.startTime)}</span>
+                <span>•</span>
+                <span class="badge badge-${exec.status === 'success' ? 'success' : exec.status === 'failed' ? 'danger' : 'warning'}">${exec.status}</span>
+              </div>
+            </div>
+          `).join('');
+
+        document.getElementById('recentActivity').innerHTML = recentActivityHtml || 
+          '<div style="text-align: center; padding: 40px; color: var(--text-tertiary);"><svg class="icon icon-lg" style="margin-bottom: 12px;"><use href="/icons.svg#icon-history"></use></svg><div>No recent activity</div></div>';
+
+        // Users table (mock data)
+        document.getElementById('usersTable').innerHTML = `
+          <tr>
+            <td><strong>${user.name}</strong></td>
+            <td>${user.email}</td>
+            <td>${user.organization || '-'}</td>
+            <td><span class="badge badge-primary">${user.role}</span></td>
+            <td>${workflows.length}</td>
+            <td>${formatDate(Date.now())}</td>
+          </tr>
+        `;
+      } catch (error) {
+        console.error('Error loading admin data:', error);
+        Toast.error('Failed to load admin data');
+      }
+    }
+
+    loadAdminData();
+    setInterval(loadAdminData, 60000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workflow Builder - GitFlow Automator</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    body { margin: 0; overflow: hidden; }
+    .builder-container { display: flex; height: 100vh; background: var(--bg-primary); }
+    
+    /* Top Bar */
+    .top-bar { position: absolute; top: 0; left: 0; right: 0; height: 64px; background: var(--bg-primary); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; padding: 0 var(--space-6); gap: var(--space-4); z-index: 100; }
+    .workflow-title-input { flex: 1; max-width: 400px; font-size: 18px; font-weight: 600; border: 1px solid transparent; background: transparent; outline: none; padding: 8px 12px; border-radius: var(--radius); color: var(--text-primary); transition: all 0.2s ease; }
+    .workflow-title-input:hover, .workflow-title-input:focus { background: var(--bg-secondary); border-color: var(--border-color); }
+    .top-bar-actions { display: flex; gap: var(--space-3); margin-left: auto; }
+
+    /* Nodes Panel */
+    .nodes-panel { width: 280px; background: var(--bg-primary); border-right: 1px solid var(--border-color); overflow-y: auto; padding: 20px; margin-top: 64px; }
+    .node-category { margin-bottom: var(--space-6); }
+    .node-category-title { font-weight: 600; font-size: 12px; text-transform: uppercase; color: var(--text-tertiary); margin-bottom: var(--space-3); letter-spacing: 0.5px; }
+    .node-template { background: var(--bg-primary); border: 2px solid var(--border-color); border-radius: var(--radius); padding: var(--space-3); margin-bottom: var(--space-2); cursor: grab; transition: all 0.2s ease; display: flex; align-items: center; gap: var(--space-3); }
+    .node-template:hover { border-color: var(--primary); transform: translateX(4px); }
+    .node-template:active { cursor: grabbing; }
+    .node-icon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .node-icon.trigger { background: rgba(59, 130, 246, 0.2); color: var(--info); }
+    .node-icon.action { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+    .node-icon.condition { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .node-template-info h4 { margin: 0 0 4px 0; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .node-template-info p { margin: 0; font-size: 12px; color: var(--text-tertiary); }
+
+    /* Canvas Area */
+    .canvas-area { flex: 1; background: var(--bg-secondary); position: relative; overflow: auto; margin-top: 64px; }
+    .canvas { min-width: 2000px; min-height: 2000px; background-image: radial-gradient(circle, var(--border-color) 1px, transparent 1px); background-size: 20px 20px; position: relative; }
+    .workflow-node { position: absolute; background: var(--bg-primary); border: 2px solid var(--border-color); border-radius: var(--radius); padding: var(--space-4); min-width: 200px; cursor: move; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); transition: all 0.2s ease; }
+    .workflow-node:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+    .workflow-node.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+    .node-header { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-color); }
+    .node-header .node-icon { width: 28px; height: 28px; }
+    .node-title { flex: 1; font-size: 14px; font-weight: 600; color: var(--text-primary); }
+    .node-delete { background: transparent; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; border-radius: var(--radius); transition: all 0.2s ease; }
+    .node-delete:hover { background: var(--danger); color: white; }
+    .node-body { font-size: 13px; color: var(--text-secondary); }
+    .node-port { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); position: absolute; cursor: crosshair; }
+    .node-port.input { top: 50%; left: -6px; }
+    .node-port.output { top: 50%; right: -6px; }
+
+    /* Config Panel */
+    .config-panel { width: 320px; background: var(--bg-primary); border-left: 1px solid var(--border-color); overflow-y: auto; padding: 20px; margin-top: 64px; display: none; }
+    .config-panel.active { display: block; }
+    .config-header { margin-bottom: var(--space-6); }
+    .config-header h3 { margin: 0 0 var(--space-2) 0; font-size: 16px; color: var(--text-primary); }
+    .config-header p { margin: 0; font-size: 13px; color: var(--text-tertiary); }
+
+    /* Empty State */
+    .canvas-empty-state { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 400px; }
+    .canvas-empty-state svg { width: 64px; height: 64px; color: var(--text-tertiary); margin-bottom: var(--space-4); }
+    .canvas-empty-state h3 { margin: 0 0 var(--space-2) 0; font-size: 20px; color: var(--text-primary); }
+    .canvas-empty-state p { margin: 0 0 var(--space-4) 0; color: var(--text-secondary); line-height: 1.6; }
+
+    /* Mobile */
+    @media (max-width: 1024px) {
+      .nodes-panel { position: fixed; left: -280px; z-index: 200; transition: left 0.3s ease; box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1); }
+      .nodes-panel.open { left: 0; }
+      .config-panel { position: fixed; right: -320px; z-index: 200; transition: right 0.3s ease; box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1); }
+      .config-panel.open { right: 0; }
+      .canvas-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 150; display: none; }
+      .canvas-overlay.active { display: block; }
+    }
+  </style>
+</head>
+<body>
+  
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <a href="/workflows.html" class="btn btn-secondary">
+      <svg class="icon"><use href="/icons.svg#icon-arrow-left"></use></svg>
+      Back
+    </a>
+    <input type="text" id="workflowTitle" class="workflow-title-input" placeholder="Untitled Workflow" value="New Workflow">
+    <div class="top-bar-actions">
+      <button class="btn btn-secondary" onclick="toggleNodesPanel()">
+        <svg class="icon"><use href="/icons.svg#icon-plus"></use></svg>
+        <span class="desktop-only">Add Node</span>
+      </button>
+      <button class="btn btn-secondary" onclick="clearCanvas()">
+        <svg class="icon"><use href="/icons.svg#icon-trash"></use></svg>
+        <span class="desktop-only">Clear</span>
+      </button>
+      <button class="btn btn-secondary" onclick="testWorkflow()">
+        <svg class="icon"><use href="/icons.svg#icon-refresh"></use></svg>
+        <span class="desktop-only">Test</span>
+      </button>
+      <button class="btn btn-primary" onclick="saveWorkflow()">
+        <svg class="icon"><use href="/icons.svg#icon-check"></use></svg>
+        Save
+      </button>
+    </div>
+  </div>
+
+  <div class="builder-container">
+    <!-- Nodes Panel -->
+    <aside class="nodes-panel" id="nodesPanel">
+      <div class="node-category">
+        <div class="node-category-title">Triggers</div>
+        <div class="node-template" draggable="true" data-type="trigger" data-subtype="push">
+          <div class="node-icon trigger">
+            <svg class="icon"><use href="/icons.svg#icon-commit"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Push Event</h4>
+            <p>Triggered on git push</p>
+          </div>
+        </div>
+        <div class="node-template" draggable="true" data-type="trigger" data-subtype="pr">
+          <div class="node-icon trigger">
+            <svg class="icon"><use href="/icons.svg#icon-package"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Pull Request</h4>
+            <p>Triggered on PR events</p>
+          </div>
+        </div>
+        <div class="node-template" draggable="true" data-type="trigger" data-subtype="tag">
+          <div class="node-icon trigger">
+            <svg class="icon"><use href="/icons.svg#icon-bookmark"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Tag Created</h4>
+            <p>Triggered on tag creation</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node-category">
+        <div class="node-category-title">Actions</div>
+        <div class="node-template" draggable="true" data-type="action" data-subtype="discord">
+          <div class="node-icon action">
+            <svg class="icon"><use href="/icons.svg#icon-bell"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Discord Message</h4>
+            <p>Send to Discord channel</p>
+          </div>
+        </div>
+        <div class="node-template" draggable="true" data-type="action" data-subtype="slack">
+          <div class="node-icon action">
+            <svg class="icon"><use href="/icons.svg#icon-bell"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Slack Message</h4>
+            <p>Send to Slack channel</p>
+          </div>
+        </div>
+        <div class="node-template" draggable="true" data-type="action" data-subtype="email">
+          <div class="node-icon action">
+            <svg class="icon"><use href="/icons.svg#icon-mail"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Email</h4>
+            <p>Send email notification</p>
+          </div>
+        </div>
+        <div class="node-template" draggable="true" data-type="action" data-subtype="http">
+          <div class="node-icon action">
+            <svg class="icon"><use href="/icons.svg#icon-external"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>HTTP Request</h4>
+            <p>Call external API</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node-category">
+        <div class="node-category-title">Logic</div>
+        <div class="node-template" draggable="true" data-type="condition" data-subtype="if">
+          <div class="node-icon condition">
+            <svg class="icon"><use href="/icons.svg#icon-alert"></use></svg>
+          </div>
+          <div class="node-template-info">
+            <h4>Condition</h4>
+            <p>Branch based on condition</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Canvas Area -->
+    <main class="canvas-area" id="canvasArea">
+      <div class="canvas" id="canvas">
+        <div class="canvas-empty-state" id="emptyState">
+          <svg class="icon"><use href="/icons.svg#icon-builder"></use></svg>
+          <h3>Start Building Your Workflow</h3>
+          <p>Drag nodes from the left panel onto the canvas to create your automated workflow. Connect nodes to define the execution flow.</p>
+          <button class="btn btn-primary" onclick="toggleNodesPanel()">
+            <svg class="icon"><use href="/icons.svg#icon-plus"></use></svg>
+            Add Your First Node
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Config Panel -->
+    <aside class="config-panel" id="configPanel">
+      <div class="config-header">
+        <h3>Node Configuration</h3>
+        <p>Configure the selected node settings</p>
+      </div>
+      <div id="configContent">
+        <p style="color: var(--text-tertiary); text-align: center; padding: 40px 20px;">Select a node to configure its settings</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="canvas-overlay" id="canvasOverlay" onclick="closePanels()"></div>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    let nodes = [];
+    let selectedNode = null;
+    let draggedNode = null;
+    let isDragging = false;
+    let dragOffset = { x: 0, y: 0 };
+    let workflowId = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!getToken()) {
+        window.location.href = '/login.html';
+        return;
+      }
+      
+      // Check if editing existing workflow
+      const urlParams = new URLSearchParams(window.location.search);
+      workflowId = urlParams.get('id');
+      if (workflowId) {
+        await loadWorkflow(workflowId);
+      }
+
+      initializeDragAndDrop();
+    });
+
+    function initializeDragAndDrop() {
+      const canvas = document.getElementById('canvas');
+      const templates = document.querySelectorAll('.node-template');
+
+      templates.forEach(template => {
+        template.addEventListener('dragstart', (e) => {
+          const type = template.dataset.type;
+          const subtype = template.dataset.subtype;
+          e.dataTransfer.setData('nodeType', type);
+          e.dataTransfer.setData('nodeSubtype', subtype);
+        });
+      });
+
+      canvas.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+
+      canvas.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const type = e.dataTransfer.getData('nodeType');
+        const subtype = e.dataTransfer.getData('nodeSubtype');
+        
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left + canvas.parentElement.scrollLeft;
+        const y = e.clientY - rect.top + canvas.parentElement.scrollTop;
+        
+        addNode(type, subtype, x, y);
+      });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (e.target.classList.contains('workflow-node') || e.target.closest('.workflow-node')) {
+          const node = e.target.classList.contains('workflow-node') ? e.target : e.target.closest('.workflow-node');
+          if (!e.target.classList.contains('node-delete')) {
+            startDragging(node, e);
+          }
+        } else {
+          deselectNode();
+        }
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (isDragging && draggedNode) {
+          const canvas = document.getElementById('canvas');
+          const rect = canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left + canvas.parentElement.scrollLeft - dragOffset.x;
+          const y = e.clientY - rect.top + canvas.parentElement.scrollTop - dragOffset.y;
+          draggedNode.style.left = Math.max(0, x) + 'px';
+          draggedNode.style.top = Math.max(0, y) + 'px';
+        }
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isDragging) {
+          isDragging = false;
+          draggedNode = null;
+        }
+      });
+    }
+
+    function addNode(type, subtype, x, y) {
+      const nodeId = 'node_' + Date.now();
+      const nodeData = {
+        id: nodeId,
+        type: type,
+        subtype: subtype,
+        position: { x, y },
+        config: {}
+      };
+      nodes.push(nodeData);
+
+      const canvas = document.getElementById('canvas');
+      const nodeEl = document.createElement('div');
+      nodeEl.className = 'workflow-node';
+      nodeEl.id = nodeId;
+      nodeEl.style.left = x + 'px';
+      nodeEl.style.top = y + 'px';
+
+      const iconClass = type === 'trigger' ? 'trigger' : type === 'action' ? 'action' : 'condition';
+      const iconName = getIconForNode(subtype);
+      const title = getTitleForNode(subtype);
+
+      nodeEl.innerHTML = `
+        <div class="node-header">
+          <div class="node-icon ${iconClass}">
+            <svg class="icon"><use href="/icons.svg#icon-${iconName}"></use></svg>
+          </div>
+          <span class="node-title">${title}</span>
+          <button class="node-delete" onclick="deleteNode('${nodeId}')">
+            <svg class="icon icon-sm"><use href="/icons.svg#icon-x"></use></svg>
+          </button>
+        </div>
+        <div class="node-body">
+          <p style="margin: 0; font-size: 12px;">Click to configure</p>
+        </div>
+        <div class="node-port input"></div>
+        <div class="node-port output"></div>
+      `;
+
+      nodeEl.addEventListener('click', (e) => {
+        if (!e.target.classList.contains('node-delete')) {
+          selectNode(nodeId);
+        }
+      });
+
+      canvas.appendChild(nodeEl);
+      
+      // Hide empty state
+      document.getElementById('emptyState').style.display = 'none';
+      
+      Toast.success('Node added to canvas');
+    }
+
+    function startDragging(node, e) {
+      isDragging = true;
+      draggedNode = node;
+      const rect = node.getBoundingClientRect();
+      const canvas = document.getElementById('canvas');
+      const canvasRect = canvas.getBoundingClientRect();
+      dragOffset.x = e.clientX - rect.left;
+      dragOffset.y = e.clientY - rect.top;
+    }
+
+    function selectNode(nodeId) {
+      deselectNode();
+      selectedNode = nodeId;
+      const nodeEl = document.getElementById(nodeId);
+      nodeEl.classList.add('selected');
+      
+      const nodeData = nodes.find(n => n.id === nodeId);
+      showNodeConfig(nodeData);
+    }
+
+    function deselectNode() {
+      if (selectedNode) {
+        const nodeEl = document.getElementById(selectedNode);
+        if (nodeEl) nodeEl.classList.remove('selected');
+        selectedNode = null;
+      }
+      const configPanel = document.getElementById('configPanel');
+      configPanel.classList.remove('active');
+    }
+
+    function showNodeConfig(nodeData) {
+      const configPanel = document.getElementById('configPanel');
+      const configContent = document.getElementById('configContent');
+      
+      let configHTML = '';
+      
+      switch (nodeData.subtype) {
+        case 'discord':
+          configHTML = `
+            <div class="form-group">
+              <label class="form-label">Message</label>
+              <textarea class="form-input" rows="4" placeholder="Enter Discord message...">${nodeData.config.message || ''}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Webhook URL</label>
+              <input type="url" class="form-input" placeholder="Discord webhook URL" value="${nodeData.config.webhookUrl || ''}">
+            </div>
+          `;
+          break;
+        case 'slack':
+          configHTML = `
+            <div class="form-group">
+              <label class="form-label">Message</label>
+              <textarea class="form-input" rows="4" placeholder="Enter Slack message...">${nodeData.config.message || ''}</textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Channel</label>
+              <input type="text" class="form-input" placeholder="#channel" value="${nodeData.config.channel || ''}">
+            </div>
+          `;
+          break;
+        case 'email':
+          configHTML = `
+            <div class="form-group">
+              <label class="form-label">To Email</label>
+              <input type="email" class="form-input" placeholder="recipient@example.com" value="${nodeData.config.to || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subject</label>
+              <input type="text" class="form-input" placeholder="Email subject" value="${nodeData.config.subject || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Message</label>
+              <textarea class="form-input" rows="4" placeholder="Email body...">${nodeData.config.message || ''}</textarea>
+            </div>
+          `;
+          break;
+        case 'http':
+          configHTML = `
+            <div class="form-group">
+              <label class="form-label">Method</label>
+              <select class="form-input">
+                <option ${nodeData.config.method === 'GET' ? 'selected' : ''}>GET</option>
+                <option ${nodeData.config.method === 'POST' ? 'selected' : ''}>POST</option>
+                <option ${nodeData.config.method === 'PUT' ? 'selected' : ''}>PUT</option>
+                <option ${nodeData.config.method === 'DELETE' ? 'selected' : ''}>DELETE</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">URL</label>
+              <input type="url" class="form-input" placeholder="https://api.example.com/endpoint" value="${nodeData.config.url || ''}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Body (JSON)</label>
+              <textarea class="form-input" rows="4" placeholder='{"key": "value"}'>${nodeData.config.body || ''}</textarea>
+            </div>
+          `;
+          break;
+        case 'if':
+          configHTML = `
+            <div class="form-group">
+              <label class="form-label">Condition</label>
+              <input type="text" class="form-input" placeholder="e.g., branch === 'main'" value="${nodeData.config.condition || ''}">
+            </div>
+          `;
+          break;
+        default:
+          configHTML = `<p style="color: var(--text-tertiary); text-align: center; padding: 20px;">No configuration needed</p>`;
+      }
+      
+      configContent.innerHTML = configHTML;
+      configPanel.classList.add('active');
+    }
+
+    function deleteNode(nodeId) {
+      if (confirm('Delete this node?')) {
+        nodes = nodes.filter(n => n.id !== nodeId);
+        const nodeEl = document.getElementById(nodeId);
+        if (nodeEl) nodeEl.remove();
+        
+        if (selectedNode === nodeId) {
+          deselectNode();
+        }
+        
+        if (nodes.length === 0) {
+          document.getElementById('emptyState').style.display = 'block';
+        }
+        
+        Toast.success('Node deleted');
+      }
+    }
+
+    function clearCanvas() {
+      if (nodes.length === 0) return;
+      
+      if (confirm('Clear all nodes from canvas?')) {
+        nodes = [];
+        const canvas = document.getElementById('canvas');
+        canvas.querySelectorAll('.workflow-node').forEach(node => node.remove());
+        document.getElementById('emptyState').style.display = 'block';
+        deselectNode();
+        Toast.success('Canvas cleared');
+      }
+    }
+
+    async function saveWorkflow() {
+      const workflowName = document.getElementById('workflowTitle').value || 'Untitled Workflow';
+      
+      if (nodes.length === 0) {
+        Toast.warning('Add at least one node to your workflow');
+        return;
+      }
+
+      try {
+        const workflowData = {
+          workflowName: workflowName,
+          nodes: nodes,
+          status: 'active'
+        };
+
+        const url = workflowId ? `${API_URL}/workflows/${workflowId}` : `${API_URL}/workflows`;
+        const method = workflowId ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+          method: method,
+          headers: {
+            'Authorization': `Bearer ${getToken()}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(workflowData)
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to save workflow');
+        }
+
+        const result = await response.json();
+        Toast.success('Workflow saved successfully!');
+        
+        setTimeout(() => {
+          window.location.href = '/workflows.html';
+        }, 1500);
+      } catch (error) {
+        console.error('Error saving workflow:', error);
+        Toast.error('Failed to save workflow. Please try again.');
+      }
+    }
+
+    async function loadWorkflow(id) {
+      try {
+        const response = await fetch(`${API_URL}/workflows/${id}`, {
+          headers: {
+            'Authorization': `Bearer ${getToken()}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to load workflow');
+        }
+
+        const workflow = await response.json();
+        document.getElementById('workflowTitle').value = workflow.workflowName;
+        
+        if (workflow.nodes && workflow.nodes.length > 0) {
+          nodes = workflow.nodes;
+          nodes.forEach(nodeData => {
+            const canvas = document.getElementById('canvas');
+            const nodeEl = document.createElement('div');
+            nodeEl.className = 'workflow-node';
+            nodeEl.id = nodeData.id;
+            nodeEl.style.left = nodeData.position.x + 'px';
+            nodeEl.style.top = nodeData.position.y + 'px';
+
+            const iconClass = nodeData.type === 'trigger' ? 'trigger' : nodeData.type === 'action' ? 'action' : 'condition';
+            const iconName = getIconForNode(nodeData.subtype);
+            const title = getTitleForNode(nodeData.subtype);
+
+            nodeEl.innerHTML = `
+              <div class="node-header">
+                <div class="node-icon ${iconClass}">
+                  <svg class="icon"><use href="/icons.svg#icon-${iconName}"></use></svg>
+                </div>
+                <span class="node-title">${title}</span>
+                <button class="node-delete" onclick="deleteNode('${nodeData.id}')">
+                  <svg class="icon icon-sm"><use href="/icons.svg#icon-x"></use></svg>
+                </button>
+              </div>
+              <div class="node-body">
+                <p style="margin: 0; font-size: 12px;">Click to configure</p>
+              </div>
+              <div class="node-port input"></div>
+              <div class="node-port output"></div>
+            `;
+
+            nodeEl.addEventListener('click', (e) => {
+              if (!e.target.classList.contains('node-delete')) {
+                selectNode(nodeData.id);
+              }
+            });
+
+            canvas.appendChild(nodeEl);
+          });
+          
+          document.getElementById('emptyState').style.display = 'none';
+        }
+        
+        Toast.success('Workflow loaded');
+      } catch (error) {
+        console.error('Error loading workflow:', error);
+        Toast.error('Failed to load workflow.');
+      }
+    }
+
+    function testWorkflow() {
+      if (nodes.length === 0) {
+        Toast.warning('Add nodes to test the workflow');
+        return;
+      }
+      Toast.info('Testing workflow...', 'Test Mode');
+      setTimeout(() => {
+        Toast.success('Workflow test completed successfully!');
+      }, 2000);
+    }
+
+    function toggleNodesPanel() {
+      const panel = document.getElementById('nodesPanel');
+      const overlay = document.getElementById('canvasOverlay');
+      panel.classList.toggle('open');
+      overlay.classList.toggle('active');
+    }
+
+    function closePanels() {
+      document.getElementById('nodesPanel').classList.remove('open');
+      document.getElementById('configPanel').classList.remove('open');
+      document.getElementById('canvasOverlay').classList.remove('active');
+    }
+
+    function getIconForNode(subtype) {
+      const icons = {
+        'push': 'commit',
+        'pr': 'package',
+        'tag': 'bookmark',
+        'discord': 'bell',
+        'slack': 'bell',
+        'email': 'mail',
+        'http': 'external',
+        'if': 'alert'
+      };
+      return icons[subtype] || 'workflow';
+    }
+
+    function getTitleForNode(subtype) {
+      const titles = {
+        'push': 'Push Event',
+        'pr': 'Pull Request',
+        'tag': 'Tag Created',
+        'discord': 'Discord Message',
+        'slack': 'Slack Message',
+        'email': 'Send Email',
+        'http': 'HTTP Request',
+        'if': 'Condition'
+      };
+      return titles[subtype] || 'Node';
+    }
+  </script>
+</body>
+</html>

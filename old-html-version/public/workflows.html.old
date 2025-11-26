@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workflows - GitFlow Automator</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  
+  <!-- Mobile Menu Toggle -->
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a href="/dashboard.html" class="sidebar-brand">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      GitFlow
+    </a>
+    
+    <nav class="sidebar-nav">
+      <a href="/dashboard.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-home"></use></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/repositories.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-package"></use></svg>
+        <span>Repositories</span>
+      </a>
+      <a href="/workflows.html" class="sidebar-link active">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-workflow"></use></svg>
+        <span>Workflows</span>
+      </a>
+      <a href="/workflow-builder.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-builder"></use></svg>
+        <span>Workflow Builder</span>
+      </a>
+      <a href="/commits.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-commit"></use></svg>
+        <span>Commits</span>
+      </a>
+      <a href="/history.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-history"></use></svg>
+        <span>Run History</span>
+      </a>
+      <a href="/logs.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logs"></use></svg>
+        <span>Logs</span>
+      </a>
+      <a href="/git-push.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-rocket"></use></svg>
+        <span>Git Push</span>
+      </a>
+      <a href="/settings.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-settings"></use></svg>
+        <span>Settings</span>
+      </a>
+      <a href="/documentation.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-book"></use></svg>
+        <span>Documentation</span>
+      </a>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <a href="#" class="sidebar-link" onclick="logout()">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logout"></use></svg>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Workflows</h1>
+        <p class="page-description">Manage your automated workflows</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="loadWorkflows()">
+          <svg class="icon"><use href="/icons.svg#icon-refresh"></use></svg>
+          Refresh
+        </button>
+        <a href="/workflow-builder.html" class="btn btn-primary">
+          <svg class="icon"><use href="/icons.svg#icon-plus"></use></svg>
+          Create Workflow
+        </a>
+      </div>
+    </div>
+
+    <!-- Workflows Grid -->
+    <div id="workflowsGrid" class="grid-3">
+      <!-- Loading skeletons will appear here -->
+    </div>
+  </main>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    let allWorkflows = [];
+
+    // Check authentication
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!getToken()) {
+        window.location.href = '/login.html';
+        return;
+      }
+      await loadWorkflows();
+    });
+
+    // Mobile sidebar toggle
+    function toggleSidebar() {
+      document.querySelector('.sidebar').classList.toggle('open');
+      document.querySelector('.sidebar-overlay').classList.toggle('active');
+    }
+
+    // Load workflows
+    async function loadWorkflows() {
+      try {
+        showLoadingState('workflowsGrid', 'card', 3);
+        
+        const response = await fetch(`${API_URL}/workflows`, {
+          headers: {
+            'Authorization': `Bearer ${getToken()}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to load workflows');
+        }
+        
+        const data = await response.json();
+        allWorkflows = data || [];
+        
+        displayWorkflows(allWorkflows);
+      } catch (error) {
+        console.error('Error loading workflows:', error);
+        Toast.error('Failed to load workflows. Please try again.');
+        document.getElementById('workflowsGrid').innerHTML = '';
+      }
+    }
+
+    // Display workflows
+    function displayWorkflows(workflows) {
+      const grid = document.getElementById('workflowsGrid');
+      
+      if (!workflows || workflows.length === 0) {
+        showEmptyState('workflowsGrid', {
+          icon: 'workflow',
+          title: 'No workflows yet',
+          description: 'Create your first automated workflow to handle Git events and trigger actions.',
+          actionText: 'Create Workflow',
+          actionHandler: 'window.location.href="/workflow-builder.html"'
+        });
+        return;
+      }
+      
+      grid.innerHTML = workflows.map(workflow => `
+        <div class="card workflow-card">
+          <div class="card-body">
+            <div class="workflow-header">
+              <svg class="icon icon-lg" style="color: var(--primary);"><use href="/icons.svg#icon-workflow"></use></svg>
+              <span class="badge ${workflow.status === 'active' ? 'badge-success' : 'badge-secondary'}">
+                ${workflow.status === 'active' ? 'Active' : 'Inactive'}
+              </span>
+            </div>
+            
+            <h3 class="workflow-name">${workflow.workflowName || 'Untitled Workflow'}</h3>
+            <p class="workflow-description">${workflow.description || 'No description provided'}</p>
+            
+            <div class="workflow-meta">
+              <div class="workflow-meta-item">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-builder"></use></svg>
+                <span>${workflow.nodes?.length || 0} nodes</span>
+              </div>
+              <div class="workflow-meta-item">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-history"></use></svg>
+                <span>${new Date(workflow.updatedAt).toLocaleDateString()}</span>
+              </div>
+            </div>
+            
+            ${workflow.webhookUrl ? `
+              <div class="webhook-url" onclick="copyWebhook('${workflow.webhookUrl}')">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-copy"></use></svg>
+                <code>/api/webhooks/github/${workflow.webhookUrl}</code>
+              </div>
+            ` : ''}
+            
+            <div class="workflow-actions">
+              <button class="btn btn-sm btn-success" onclick="runWorkflow('${workflow._id}')" title="Run workflow">
+                <svg class="icon icon-sm" style="width: 14px; height: 14px;"><use href="/icons.svg#icon-refresh"></use></svg>
+                Run
+              </button>
+              <a href="/workflow-builder.html?id=${workflow._id}" class="btn btn-sm btn-secondary">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-builder"></use></svg>
+                Edit
+              </a>
+              <button class="btn btn-sm ${workflow.status === 'active' ? 'btn-secondary' : 'btn-primary'}" 
+                      onclick="toggleStatus('${workflow._id}', '${workflow.status}')">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-${workflow.status === 'active' ? 'x' : 'check'}"></use></svg>
+                ${workflow.status === 'active' ? 'Pause' : 'Activate'}
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="deleteWorkflow('${workflow._id}', '${workflow.workflowName}')">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-trash"></use></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Run workflow
+    async function runWorkflow(workflowId) {
+      try {
+        Toast.info('Starting workflow execution...', 'Running');
+        
+        const response = await fetch(`${API_URL}/webhooks/trigger/${workflowId}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${getToken()}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to run workflow');
+        }
+        
+        const result = await response.json();
+        Toast.success(`Workflow started! Execution ID: ${result.executionId}`);
+        
+        setTimeout(() => {
+          window.location.href = `/history.html?execution=${result.executionId}`;
+        }, 1500);
+      } catch (error) {
+        console.error('Error running workflow:', error);
+        Toast.error('Failed to run workflow. Please try again.');
+      }
+    }
+
+    // Toggle workflow status
+    async function toggleStatus(workflowId, currentStatus) {
+      const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+      
+      try {
+        const response = await fetch(`${API_URL}/workflows/${workflowId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${getToken()}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status: newStatus })
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to update workflow status');
+        }
+        
+        Toast.success(`Workflow ${newStatus === 'active' ? 'activated' : 'paused'} successfully!`);
+        await loadWorkflows();
+      } catch (error) {
+        console.error('Error updating workflow:', error);
+        Toast.error('Failed to update workflow status.');
+      }
+    }
+
+    // Delete workflow
+    async function deleteWorkflow(workflowId, workflowName) {
+      if (!confirm(`Are you sure you want to delete "${workflowName}"? This action cannot be undone.`)) {
+        return;
+      }
+      
+      try {
+        const response = await fetch(`${API_URL}/workflows/${workflowId}`, {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${getToken()}`
+          }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to delete workflow');
+        }
+        
+        Toast.success(`Workflow "${workflowName}" deleted successfully!`);
+        await loadWorkflows();
+      } catch (error) {
+        console.error('Error deleting workflow:', error);
+        Toast.error('Failed to delete workflow. Please try again.');
+      }
+    }
+
+    // Copy webhook URL
+    function copyWebhook(webhookUrl) {
+      const fullUrl = `${window.location.origin}/api/webhooks/github/${webhookUrl}`;
+      navigator.clipboard.writeText(fullUrl).then(() => {
+        Toast.success('Webhook URL copied to clipboard!');
+      }).catch(() => {
+        Toast.error('Failed to copy URL. Please copy manually.');
+      });
+    }
+
+    // Logout
+    function logout() {
+      removeToken();
+      window.location.href = '/login.html';
+    }
+  </script>
+
+  <style>
+    .workflow-card {
+      transition: all 0.2s ease;
+    }
+    
+    .workflow-card:hover {
+      transform: translateY(-2px);
+    }
+    
+    .workflow-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-4);
+    }
+    
+    .workflow-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-2);
+    }
+    
+    .workflow-description {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: var(--space-4);
+      min-height: 40px;
+      line-height: 1.5;
+    }
+    
+    .workflow-meta {
+      display: flex;
+      gap: var(--space-4);
+      margin-bottom: var(--space-4);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--border-color);
+    }
+    
+    .workflow-meta-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+    
+    .webhook-url {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: var(--space-3);
+      margin-bottom: var(--space-4);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .webhook-url:hover {
+      border-color: var(--primary);
+      background: var(--bg-primary);
+    }
+    
+    .webhook-url code {
+      flex: 1;
+      font-size: 11px;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    
+    .workflow-actions {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+    
+    .workflow-actions .btn {
+      flex: 1;
+      min-width: fit-content;
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings - GitFlow Automator</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a href="/dashboard" class="sidebar-brand">⚡ GitFlow</a>
+      <ul class="sidebar-menu">
+        <li class="sidebar-item">
+          <a href="/dashboard" class="sidebar-link"
+            ><span class="sidebar-icon">🏠</span><span>Dashboard</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/repositories" class="sidebar-link"
+            ><span class="sidebar-icon">📦</span><span>Repositories</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/workflows" class="sidebar-link"
+            ><span class="sidebar-icon">📂</span><span>Workflows</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/workflow-builder" class="sidebar-link"
+            ><span class="sidebar-icon">📝</span
+            ><span>Workflow Builder</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/commits" class="sidebar-link"
+            ><span class="sidebar-icon">💾</span><span>Commits</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/history" class="sidebar-link"
+            ><span class="sidebar-icon">📊</span><span>Run History</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/logs" class="sidebar-link"
+            ><span class="sidebar-icon">🗃</span><span>Logs</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/git-push" class="sidebar-link"
+            ><span class="sidebar-icon">🚀</span><span>Git Push Guide</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/settings" class="sidebar-link active"
+            ><span class="sidebar-icon">⚙️</span><span>Settings</span></a
+          >
+        </li>
+        <li class="sidebar-item">
+          <a href="/documentation" class="sidebar-link"
+            ><span class="sidebar-icon">📘</span><span>Documentation</span></a
+          >
+        </li>
+        <li class="sidebar-item" style="margin-top: auto">
+          <a href="#" onclick="logout()" class="sidebar-link"
+            ><span class="sidebar-icon">🚪</span><span>Logout</span></a
+          >
+        </li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <h1 class="mb-3">Settings</h1>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">👤 Profile Settings</div>
+          <div class="card-body">
+            <form id="profileForm">
+              <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="name" class="form-control" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email</label>
+                <input type="email" id="email" class="form-control" disabled />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Organization</label>
+                <input type="text" id="organization" class="form-control" />
+              </div>
+              <button type="submit" class="btn btn-primary">
+                Save Profile
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">🔐 Change Password</div>
+          <div class="card-body">
+            <form id="passwordForm">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <input
+                  type="password"
+                  id="currentPassword"
+                  class="form-control"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Password</label>
+                <input
+                  type="password"
+                  id="newPassword"
+                  class="form-control"
+                  required
+                  minlength="6"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <input
+                  type="password"
+                  id="confirmPassword"
+                  class="form-control"
+                  required
+                  minlength="6"
+                />
+              </div>
+              <button type="submit" class="btn btn-primary">
+                Update Password
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-header">🔔 Integration Settings</div>
+        <div class="card-body">
+          <p style="color: var(--text-secondary)">
+            Configure your email and Discord webhook settings in the
+            <code>.env</code> file on the server.
+          </p>
+          <div class="grid grid-2">
+            <div>
+              <h4 class="mb-1">📧 Email Configuration</h4>
+              <p style="font-size: 13px; color: var(--text-secondary)">
+                EMAIL_HOST, EMAIL_PORT, EMAIL_USER, EMAIL_PASS
+              </p>
+            </div>
+            <div>
+              <h4 class="mb-1">💬 Discord Webhook</h4>
+              <p style="font-size: 13px; color: var(--text-secondary)">
+                DISCORD_WEBHOOK_URL
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script src="/js/utils.js"></script>
+    <script>
+      if (!requireAuth()) {
+      }
+
+      // Load user settings
+      async function loadSettings() {
+        try {
+          const user = await apiRequest("/settings");
+          document.getElementById("name").value = user.name || "";
+          document.getElementById("email").value = user.email || "";
+          document.getElementById("organization").value =
+            user.organization || "";
+        } catch (error) {
+          showToast("Error loading settings", "error");
+        }
+      }
+
+      // Update profile
+      document
+        .getElementById("profileForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const name = document.getElementById("name").value;
+          const organization = document.getElementById("organization").value;
+
+          try {
+            await apiRequest("/settings", {
+              method: "PUT",
+              body: JSON.stringify({ name, organization }),
+            });
+
+            // Update stored user data
+            const user = getUser();
+            user.name = name;
+            setUser(user);
+
+            showToast("Profile updated successfully!", "success");
+          } catch (error) {
+            showToast("Error updating profile: " + error.message, "error");
+          }
+        });
+
+      // Change password
+      document
+        .getElementById("passwordForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const currentPassword =
+            document.getElementById("currentPassword").value;
+          const newPassword = document.getElementById("newPassword").value;
+          const confirmPassword =
+            document.getElementById("confirmPassword").value;
+
+          if (newPassword !== confirmPassword) {
+            showToast("Passwords do not match!", "error");
+            return;
+          }
+
+          try {
+            await apiRequest("/settings/password", {
+              method: "PUT",
+              body: JSON.stringify({ currentPassword, newPassword }),
+            });
+
+            showToast("Password updated successfully!", "success");
+            document.getElementById("passwordForm").reset();
+          } catch (error) {
+            showToast("Error updating password: " + error.message, "error");
+          }
+        });
+
+      loadSettings();
+    </script>
+  </body>
+</html>

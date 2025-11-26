@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - GitFlow Automator</title>
+    <link rel="stylesheet" href="/css/styles.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <a href="/dashboard.html" class="sidebar-brand">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        GitFlow
+      </a>
+
+      <nav class="sidebar-nav">
+        <a href="/dashboard.html" class="sidebar-link active">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-home"></use></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="/repositories.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-package"></use></svg>
+          <span>Repositories</span>
+        </a>
+        <a href="/workflows.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-workflow"></use></svg>
+          <span>Workflows</span>
+        </a>
+        <a href="/workflow-builder.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-builder"></use></svg>
+          <span>Workflow Builder</span>
+        </a>
+        <a href="/commits.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-commit"></use></svg>
+          <span>Commits</span>
+        </a>
+        <a href="/history.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-history"></use></svg>
+          <span>Run History</span>
+        </a>
+        <a href="/logs.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-logs"></use></svg>
+          <span>Logs</span>
+        </a>
+        <a href="/git-push.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-rocket"></use></svg>
+          <span>Git Push</span>
+        </a>
+        <a href="/settings.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-settings"></use></svg>
+          <span>Settings</span>
+        </a>
+        <a href="/documentation.html" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-book"></use></svg>
+          <span>Documentation</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="#" onclick="logout()" class="sidebar-link">
+          <svg class="sidebar-icon"><use href="/icons.svg#icon-logout"></use></svg>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-description">
+            Welcome back, <span id="userName">User</span>!
+          </p>
+        </div>
+        <div class="page-actions">
+          <a href="/workflow-builder.html" class="btn btn-primary">
+            <svg class="icon"><use href="/icons.svg#icon-plus"></use></svg>
+            Create Workflow
+          </a>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid-4" id="statsGrid">
+        <div class="stat-card">
+          <svg class="stat-icon blue" style="color: var(--primary);"><use href="/icons.svg#icon-package"></use></svg>
+          <div class="stat-content">
+            <div class="stat-label">Repositories</div>
+            <div class="stat-value" id="totalRepositories">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <svg class="stat-icon blue" style="color: var(--primary);"><use href="/icons.svg#icon-workflow"></use></svg>
+          <div class="stat-content">
+            <div class="stat-label">Workflows</div>
+            <div class="stat-value" id="totalWorkflows">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <svg class="stat-icon green" style="color: var(--success);"><use href="/icons.svg#icon-check"></use></svg>
+          <div class="stat-content">
+            <div class="stat-label">Successful Runs</div>
+            <div class="stat-value" style="color: var(--success)" id="successfulRuns">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <svg class="stat-icon red" style="color: var(--danger);"><use href="/icons.svg#icon-alert"></use></svg>
+          <div class="stat-content">
+            <div class="stat-label">Failed Runs</div>
+            <div class="stat-value" style="color: var(--danger)" id="failedRuns">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gitea Connection Status -->
+      <div class="card mb-6" id="giteaConnectionCard" style="display: none">
+        <div
+          class="card-header d-flex justify-content-between align-items-center"
+        >
+          <h3 style="margin: 0">Gitea Connection</h3>
+          <button
+            class="btn btn-sm btn-primary"
+            onclick="testGiteaConnection()"
+          >
+            <svg class="icon icon-sm"><use href="/icons.svg#icon-refresh"></use></svg>
+            Test Connection
+          </button>
+        </div>
+        <div class="card-body">
+          <div id="giteaStatus">
+            <span
+              class="status-pill"
+              style="background: var(--warning-bg); color: var(--warning)"
+            >
+              <span
+                style="
+                  width: 8px;
+                  height: 8px;
+                  background: var(--warning);
+                  border-radius: 50%;
+                  display: inline-block;
+                "
+              ></span>
+              Testing connection...
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Buttons -->
+      <div class="d-flex gap-2 mb-3">
+        <button
+          class="btn btn-sm"
+          id="filterAll"
+          onclick="filterRuns('all')"
+          style="background: var(--primary-blue); color: white"
+        >
+          All
+        </button>
+        <button
+          class="btn btn-sm btn-secondary"
+          id="filterSuccess"
+          onclick="filterRuns('success')"
+        >
+          Success
+        </button>
+        <button
+          class="btn btn-sm btn-secondary"
+          id="filterFailed"
+          onclick="filterRuns('failed')"
+        >
+          Failed
+        </button>
+      </div>
+
+      <!-- Recent Workflow Runs -->
+      <div class="card">
+        <div
+          class="card-header d-flex justify-content-between align-items-center"
+        >
+          <span>Recent Workflow Runs</span>
+          <div style="position: relative; width: 300px;">
+            <svg class="icon" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary);"><use href="/icons.svg#icon-search"></use></svg>
+            <input
+              type="text"
+              id="searchBox"
+              placeholder="Search workflows..."
+              style="
+                padding: 8px 12px 8px 40px;
+                border: 1px solid var(--border-color);
+                border-radius: 6px;
+                width: 100%;
+              "
+          />
+        </div>
+        <div class="card-body" style="padding: 0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Workflow Name</th>
+                <th>Repository</th>
+                <th>Commit ID</th>
+                <th>Branch</th>
+                <th>Time</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="workflowRunsTable">
+              <tr>
+                <td
+                  colspan="7"
+                  style="
+                    text-align: center;
+                    padding: 40px;
+                    color: var(--text-secondary);
+                  "
+                >
+                  <div class="spinner"></div>
+                  <div style="margin-top: 16px">Loading workflow runs...</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <script src="/js/utils.js"></script>
+    <script>
+      // Check authentication
+      if (!requireAuth()) {
+        // Already redirected by requireAuth()
+      }
+
+      let allRuns = [];
+      let currentFilter = "all";
+
+      // Load user data
+      const user = getUser();
+      if (user) {
+        document.getElementById("userName").textContent = user.name;
+      }
+
+      // Load dashboard data
+      async function loadDashboardData() {
+        try {
+          // Load workflows
+          const workflows = await apiRequest("/workflows");
+          document.getElementById("totalWorkflows").textContent =
+            workflows.length;
+          document.getElementById("activeWorkflows").textContent =
+            workflows.filter((w) => w.status === "active").length;
+
+          // Load recent executions
+          const executions = await apiRequest("/executions");
+          allRuns = executions;
+
+          document.getElementById("successfulRuns").textContent =
+            executions.filter((e) => e.status === "success").length;
+          document.getElementById("failedRuns").textContent = executions.filter(
+            (e) => e.status === "failed"
+          ).length;
+
+          displayRuns(executions);
+        } catch (error) {
+          console.error("Error loading dashboard:", error);
+          showToast("Error loading dashboard data", "error");
+        }
+      }
+
+      // Display runs in table
+      function displayRuns(runs) {
+        const tbody = document.getElementById("workflowRunsTable");
+
+        if (runs.length === 0) {
+          tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align: center; padding: 60px;">
+              <svg class="icon icon-xl" style="color: var(--slate-300); margin-bottom: 16px;"><use href="/icons.svg#icon-workflow"></use></svg>
+              <div style="color: var(--text-primary); font-weight: 600; font-size: 16px; margin-bottom: 8px;">No workflow runs yet</div>
+              <div style="color: var(--text-secondary); font-size: 14px; margin-bottom: 20px;">Create and trigger your first automated workflow to see executions here.</div>
+              <a href="/workflow-builder.html" class="btn btn-primary btn-sm">
+                <svg class="icon icon-sm"><use href="/icons.svg#icon-plus"></use></svg>
+                Create Workflow
+              </a>
+            </td>
+          </tr>
+        `;
+          return;
+        }
+
+        tbody.innerHTML = runs
+          .map(
+            (run) => `
+        <tr>
+          <td>
+            <span class="badge badge-${
+              run.status === "success"
+                ? "success"
+                : run.status === "failed"
+                ? "danger"
+                : "warning"
+            }">
+              ${run.status.toUpperCase()}
+            </span>
+          </td>
+          <td><strong>${run.workflowId?.workflowName || "Unknown"}</strong></td>
+          <td>${run.repository || "-"}</td>
+          <td>
+            <code style="font-size: 12px;">${
+              run.commitId ? run.commitId.substring(0, 7) : "-"
+            }</code>
+          </td>
+          <td><span class="badge badge-primary">${
+            run.branch || "main"
+          }</span></td>
+          <td style="font-size: 13px;">${formatDate(run.startTime)}</td>
+          <td>
+            <a href="/history?execution=${
+              run.executionId
+            }" class="btn btn-sm btn-secondary">View Logs</a>
+          </td>
+        </tr>
+      `
+          )
+          .join("");
+      }
+
+      // Filter runs
+      function filterRuns(filter) {
+        currentFilter = filter;
+
+        // Update button styles
+        document.getElementById("filterAll").className =
+          "btn btn-sm " + (filter === "all" ? "" : "btn-secondary");
+        document.getElementById("filterAll").style =
+          filter === "all"
+            ? "background: var(--primary-blue); color: white;"
+            : "";
+
+        document.getElementById("filterSuccess").className =
+          "btn btn-sm " + (filter === "success" ? "" : "btn-secondary");
+        document.getElementById("filterSuccess").style =
+          filter === "success"
+            ? "background: var(--success); color: white;"
+            : "";
+
+        document.getElementById("filterFailed").className =
+          "btn btn-sm " + (filter === "failed" ? "" : "btn-secondary");
+        document.getElementById("filterFailed").style =
+          filter === "failed" ? "background: var(--danger); color: white;" : "";
+
+        applyFilters();
+      }
+
+      // Search functionality
+      document.getElementById("searchBox").addEventListener("input", (e) => {
+        applyFilters();
+      });
+
+      function applyFilters() {
+        const searchTerm = document
+          .getElementById("searchBox")
+          .value.toLowerCase();
+
+        let filtered = allRuns;
+
+        // Apply status filter
+        if (currentFilter !== "all") {
+          filtered = filtered.filter((run) => run.status === currentFilter);
+        }
+
+        // Apply search filter
+        if (searchTerm) {
+          filtered = filtered.filter(
+            (run) =>
+              (run.workflowId?.workflowName || "")
+                .toLowerCase()
+                .includes(searchTerm) ||
+              (run.repository || "").toLowerCase().includes(searchTerm) ||
+              (run.commitId || "").toLowerCase().includes(searchTerm)
+          );
+        }
+
+        displayRuns(filtered);
+      }
+
+      // Test Gitea Connection
+      async function testGiteaConnection() {
+        const statusDiv = document.getElementById("giteaStatus");
+        statusDiv.innerHTML =
+          '<span class="status-pill" style="background: var(--warning-bg); color: var(--warning);"><span style="width: 8px; height: 8px; background: var(--warning); border-radius: 50%; display: inline-block; margin-right: 8px;"></span>Testing connection...</span>';
+
+        try {
+          const response = await api.get("/repositories/test/connection");
+
+          if (response.success && response.connected) {
+            Toast.success('Connected to Gitea successfully!');
+            document.getElementById("giteaConnectionCard").style.display =
+              "block";
+            statusDiv.innerHTML = `
+              <div>
+                <span class="status-pill connected" style="margin-bottom: 16px;">Connected Successfully</span>
+                <div style="margin-top: 16px; padding: 16px; background: var(--bg-secondary); border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                  <div style="display: grid; grid-template-columns: 120px 1fr; gap: 12px; font-size: 13px;">
+                    <div style="color: var(--text-secondary); font-weight: 500;">Server URL:</div>
+                    <div style="color: var(--text-primary); font-weight: 500;">${response.url}</div>
+                    <div style="color: var(--text-secondary); font-weight: 500;">User:</div>
+                    <div style="color: var(--text-primary); font-weight: 500;">${response.user.username}</div>
+                    <div style="color: var(--text-secondary); font-weight: 500;">Email:</div>
+                    <div style="color: var(--text-primary);">${response.user.email}</div>
+                    <div style="color: var(--text-secondary); font-weight: 500;">User ID:</div>
+                    <div style="color: var(--text-tertiary);">${response.user.id}</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else {
+            Toast.error('Failed to connect to Gitea. Check your settings.');
+            document.getElementById("giteaConnectionCard").style.display =
+              "block";
+            statusDiv.innerHTML = `
+              <div>
+                <span class="status-pill error">Connection Failed</span>
+                <p style="margin-top: 12px; color: var(--text-secondary); font-size: 14px;">${
+                  response.error || "Could not connect to Gitea server"
+                }</p>
+                <p style="margin-top: 8px; font-size: 13px; color: var(--text-tertiary);">Check your Gitea URL and API token in settings.</p>
+              </div>
+            `;
+          }
+        } catch (error) {
+          Toast.error('Connection error. Make sure Gitea is running.');
+          document.getElementById("giteaConnectionCard").style.display =
+            "block";
+          statusDiv.innerHTML = `
+            <div>
+              <span class="status-pill error">Connection Error</span>
+              <p style="margin-top: 12px; color: var(--text-secondary); font-size: 14px;">${
+                error.message || "Network error"
+              }</p>
+              <p style="margin-top: 8px; font-size: 13px; color: var(--text-tertiary);">Make sure Gitea is running on port 3001.</p>
+            </div>
+          `;
+        }
+      }
+
+      // Load repository stats
+      async function loadRepositoryStats() {
+        try {
+          const response = await api.get("/repositories");
+          if (response.success) {
+            document.getElementById("totalRepositories").textContent =
+              response.repositories.length;
+          }
+        } catch (error) {
+          console.error("Failed to load repository stats:", error);
+        }
+      }
+
+      // Load data on page load
+      loadDashboardData();
+      loadRepositoryStats();
+      testGiteaConnection();
+
+      // Refresh every 30 seconds
+      setInterval(loadDashboardData, 30000);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Run History - GitFlow Automator</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  
+  <!-- Mobile Menu Toggle -->
+  <button class="menu-toggle" onclick="toggleSidebar()">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a href="/dashboard.html" class="sidebar-brand">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+      GitFlow
+    </a>
+    
+    <nav class="sidebar-nav">
+      <a href="/dashboard.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-home"></use></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/repositories.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-package"></use></svg>
+        <span>Repositories</span>
+      </a>
+      <a href="/workflows.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-workflow"></use></svg>
+        <span>Workflows</span>
+      </a>
+      <a href="/workflow-builder.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-builder"></use></svg>
+        <span>Workflow Builder</span>
+      </a>
+      <a href="/commits.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-commit"></use></svg>
+        <span>Commits</span>
+      </a>
+      <a href="/history.html" class="sidebar-link active">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-history"></use></svg>
+        <span>Run History</span>
+      </a>
+      <a href="/logs.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logs"></use></svg>
+        <span>Logs</span>
+      </a>
+      <a href="/git-push.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-rocket"></use></svg>
+        <span>Git Push</span>
+      </a>
+      <a href="/settings.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-settings"></use></svg>
+        <span>Settings</span>
+      </a>
+      <a href="/documentation.html" class="sidebar-link">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-book"></use></svg>
+        <span>Documentation</span>
+      </a>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <a href="#" class="sidebar-link" onclick="logout()">
+        <svg class="sidebar-icon"><use href="/icons.svg#icon-logout"></use></svg>
+        <span>Logout</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Workflow Run History</h1>
+        <p class="page-description">Track workflow executions and monitor performance</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="loadHistory()">
+          <svg class="icon"><use href="/icons.svg#icon-refresh"></use></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+      <div id="executionDetails" style="display: none" class="card mb-3">
+        <div class="card-header">Execution Details</div>
+        <div class="card-body" id="executionDetailsContent"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="padding: 0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Execution ID</th>
+                <th>Workflow</th>
+                <th>Status</th>
+                <th>Repository</th>
+                <th>Commit</th>
+                <th>Duration</th>
+                <th>Started</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable">
+              <tr>
+                <td colspan="8" style="text-align: center; padding: 40px">
+                  <div class="spinner"></div>
+                  <div style="margin-top: 16px; color: var(--text-secondary)">
+                    Loading history...
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <script src="/js/utils.js"></script>
+    <script>
+      if (!requireAuth()) {
+      }
+
+      async function loadHistory() {
+        try {
+          const executions = await apiRequest("/executions");
+          const tbody = document.getElementById("historyTable");
+
+          if (executions.length === 0) {
+            tbody.innerHTML =
+              '<tr><td colspan="8" style="text-align: center; padding: 40px; color: var(--text-secondary);">No execution history found.</td></tr>';
+            return;
+          }
+
+          tbody.innerHTML = executions
+            .map(
+              (exec) => `
+          <tr>
+            <td><code style="font-size: 12px;">${exec.executionId}</code></td>
+            <td><strong>${
+              exec.workflowId?.workflowName || "Unknown"
+            }</strong></td>
+            <td><span class="badge badge-${
+              exec.status === "success"
+                ? "success"
+                : exec.status === "failed"
+                ? "danger"
+                : "warning"
+            }">${exec.status.toUpperCase()}</span></td>
+            <td>${exec.repository || "-"}</td>
+            <td><code style="font-size: 11px;">${
+              exec.commitId ? exec.commitId.substring(0, 7) : "-"
+            }</code></td>
+            <td>${
+              exec.endTime
+                ? formatDuration(exec.startTime, exec.endTime)
+                : "Running..."
+            }</td>
+            <td style="font-size: 13px;">${formatDate(exec.startTime)}</td>
+            <td><button onclick="viewDetails('${
+              exec.executionId
+            }')" class="btn btn-sm btn-primary">View</button></td>
+          </tr>
+        `
+            )
+            .join("");
+
+          // Check if URL has execution parameter
+          const urlParams = new URLSearchParams(window.location.search);
+          const executionId = urlParams.get("execution");
+          if (executionId) {
+            viewDetails(executionId);
+          }
+        } catch (error) {
+          showToast("Error loading history", "error");
+        }
+      }
+
+      async function viewDetails(executionId) {
+        try {
+          const execution = await apiRequest(`/executions/${executionId}`);
+          const detailsDiv = document.getElementById("executionDetails");
+          const contentDiv = document.getElementById("executionDetailsContent");
+
+          contentDiv.innerHTML = `
+          <div class="grid grid-2 mb-3">
+            <div><strong>Execution ID:</strong> ${execution.executionId}</div>
+            <div><strong>Status:</strong> <span class="badge badge-${
+              execution.status === "success"
+                ? "success"
+                : execution.status === "failed"
+                ? "danger"
+                : "warning"
+            }">${execution.status.toUpperCase()}</span></div>
+            <div><strong>Workflow:</strong> ${
+              execution.workflowId?.workflowName || "Unknown"
+            }</div>
+            <div><strong>Duration:</strong> ${
+              execution.endTime
+                ? formatDuration(execution.startTime, execution.endTime)
+                : "Running..."
+            }</div>
+            <div><strong>Repository:</strong> ${
+              execution.repository || "-"
+            }</div>
+            <div><strong>Branch:</strong> ${execution.branch || "main"}</div>
+            <div><strong>Commit ID:</strong> <code>${
+              execution.commitId || "-"
+            }</code></div>
+            <div><strong>Started:</strong> ${formatDate(
+              execution.startTime
+            )}</div>
+          </div>
+          
+          <h4 class="mb-2">Execution Logs</h4>
+          <div style="background: var(--canvas-bg); padding: 16px; border-radius: 8px; font-family: monospace; font-size: 13px; max-height: 400px; overflow-y: auto;">
+            ${
+              execution.logs && execution.logs.length > 0
+                ? execution.logs
+                    .map(
+                      (log) => `
+              <div style="margin-bottom: 12px; padding: 8px; background: white; border-radius: 4px; border-left: 3px solid ${
+                log.status === "success" ? "var(--success)" : "var(--danger)"
+              };">
+                <div><strong>${
+                  log.stepName
+                }</strong> - <span class="badge badge-${
+                        log.status === "success" ? "success" : "danger"
+                      }">${log.status}</span></div>
+                ${
+                  log.output
+                    ? `<div style="margin-top: 4px; color: var(--text-secondary);">${log.output}</div>`
+                    : ""
+                }
+                ${
+                  log.error
+                    ? `<div style="margin-top: 4px; color: var(--danger);">${log.error}</div>`
+                    : ""
+                }
+              </div>
+            `
+                    )
+                    .join("")
+                : '<div style="color: var(--text-secondary);">No logs available</div>'
+            }
+          </div>
+        `;
+
+          detailsDiv.style.display = "block";
+          detailsDiv.scrollIntoView({ behavior: "smooth" });
+        } catch (error) {
+          showToast("Error loading execution details", "error");
+        }
+      }
+
+      loadHistory();
+      setInterval(loadHistory, 30000);
+    </script>
+  </body>
+</html>

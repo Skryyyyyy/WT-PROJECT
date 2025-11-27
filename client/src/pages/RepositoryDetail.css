@@ -235,3 +235,127 @@
   border-radius: 12px;
   font-size: 11px;
 }
+
+/* Git Instructions Panel - GitHub Style */
+.git-instructions-panel {
+  background-color: #0d1117;
+  padding: 32px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.git-setup-header {
+  margin-bottom: 16px;
+}
+
+.git-setup-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #c9d1d9;
+  line-height: 1.5;
+}
+
+.setup-tabs {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.setup-tab {
+  background-color: transparent;
+  border: none;
+  border-right: 1px solid #30363d;
+  color: #58a6ff;
+  padding: 5px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.setup-tab:last-child {
+  border-right: none;
+}
+
+.setup-tab:hover {
+  background-color: #161b22;
+}
+
+.setup-tab.active {
+  background-color: transparent;
+  color: #c9d1d9;
+}
+
+.git-url-box {
+  display: flex;
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 24px;
+  align-items: center;
+  gap: 8px;
+}
+
+.git-url-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #58a6ff;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+  font-size: 14px;
+  outline: none;
+}
+
+.git-copy-btn {
+  background: transparent;
+  border: none;
+  color: #8b949e;
+  cursor: pointer;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s;
+}
+
+.git-copy-btn:hover {
+  color: #58a6ff;
+}
+
+.git-instructions h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 24px 0 12px 0;
+  color: #c9d1d9;
+}
+
+.git-code-box {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.git-code-box pre {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+  font-size: 13.6px;
+  color: #c9d1d9;
+  line-height: 20px;
+  white-space: pre;
+}
+
+.git-import-text {
+  color: #8b949e;
+  font-size: 14px;
+  margin: 8px 0;
+  line-height: 1.5;
+}

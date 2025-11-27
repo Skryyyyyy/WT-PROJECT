@@ -49,7 +49,7 @@ router.post("/sync", authMiddleware, async (req, res) => {
           name: giteaRepo.name,
           fullName: giteaRepo.full_name,
           description: giteaRepo.description || "",
-          user: req.userId,
+          ownerId: req.user.id,
           giteaId: giteaRepo.id,
           giteaOwner: giteaRepo.owner.login,
           language: giteaRepo.language || "",
@@ -76,6 +76,7 @@ router.post("/sync", authMiddleware, async (req, res) => {
       count: syncedCount,
     });
   } catch (error) {
+    console.error("Sync error:", error);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -132,11 +133,12 @@ router.post("/", authMiddleware, async (req, res) => {
       description: description || "",
       ownerId: req.user.id,
       giteaId: giteaData?.id || null,
+      giteaOwner: giteaData?.owner?.login || username,
       giteaRepoUrl: giteaData?.html_url || null,
       language: giteaData?.language || "",
       visibility: isPrivate ? "private" : "public",
       cloneUrl:
-        giteaData?.clone_url || `http://localhost:3001/${username}/${name}.git`,
+        giteaData?.clone_url || `http://localhost:3000/${username}/${name}.git`,
       sshUrl:
         giteaData?.ssh_url || `git@localhost:2222:${username}/${name}.git`,
       defaultBranch: giteaData?.default_branch || "main",
@@ -154,6 +156,17 @@ router.post("/", authMiddleware, async (req, res) => {
 
     await repository.save();
     console.log("Repository saved:", repository._id);
+
+    // Trigger automation workflow for repository creation
+    try {
+      const {
+        triggerRepositoryCreatedWorkflows,
+      } = require("../services/automationService");
+      await triggerRepositoryCreatedWorkflows(repository, req.user);
+    } catch (automationError) {
+      console.error("Automation trigger error:", automationError.message);
+      // Don't fail the repo creation if automation fails
+    }
 
     res.status(201).json({
       success: true,
@@ -173,7 +186,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
   try {
     const repository = await Repository.findOne({
       _id: req.params.id,
-      user: req.userId,
+      ownerId: req.user.id,
     });
 
     if (!repository) {
@@ -188,6 +201,7 @@ router.get("/:id", authMiddleware, async (req, res) => {
       data: repository,
     });
   } catch (error) {
+    console.error("Error fetching repository:", error);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -200,7 +214,7 @@ router.delete("/:id", authMiddleware, async (req, res) => {
   try {
     const repository = await Repository.findOne({
       _id: req.params.id,
-      user: req.userId,
+      ownerId: req.user.id,
     });
 
     if (!repository) {
@@ -243,7 +257,7 @@ router.get("/:id/commits", authMiddleware, async (req, res) => {
   try {
     const repository = await Repository.findOne({
       _id: req.params.id,
-      user: req.userId,
+      ownerId: req.user.id,
     });
 
     if (!repository) {
@@ -256,6 +270,12 @@ router.get("/:id/commits", authMiddleware, async (req, res) => {
     const branch = req.query.branch || repository.defaultBranch;
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 30;
+
+    console.log("Fetching commits:", {
+      giteaOwner: repository.giteaOwner,
+      name: repository.name,
+      branch: branch,
+    });
 
     // Get commits from Gitea
     const commitsResult = await giteaService.getCommits(
@@ -283,6 +303,7 @@ router.get("/:id/commits", authMiddleware, async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Error in commits route:", error.message);
     res.status(500).json({
       success: false,
       error: error.message,
@@ -295,7 +316,7 @@ router.get("/:id/branches", authMiddleware, async (req, res) => {
   try {
     const repository = await Repository.findOne({
       _id: req.params.id,
-      user: req.userId,
+      ownerId: req.user.id,
     });
 
     if (!repository) {
@@ -335,7 +356,7 @@ router.post("/:id/webhook", authMiddleware, async (req, res) => {
   try {
     const repository = await Repository.findOne({
       _id: req.params.id,
-      user: req.userId,
+      ownerId: req.user.id,
     });
 
     if (!repository) {
@@ -373,6 +394,103 @@ router.post("/:id/webhook", authMiddleware, async (req, res) => {
       message: "Webhook created successfully",
       data: webhookResult.data,
     });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Get repository commits
+router.get("/:id/commits", authMiddleware, async (req, res) => {
+  try {
+    const repository = await Repository.findOne({
+      _id: req.params.id,
+      ownerId: req.user.id,
+    });
+
+    if (!repository) {
+      return res.status(404).json({
+        success: false,
+        error: "Repository not found",
+      });
+    }
+
+    const User = require("../models/User");
+    const owner = await User.findById(repository.ownerId);
+    const result = await giteaService.getCommits(
+      owner.username,
+      repository.name,
+      repository.defaultBranch || "master"
+    );
+
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Get repository file tree
+router.get("/:id/contents", authMiddleware, async (req, res) => {
+  try {
+    const repository = await Repository.findOne({
+      _id: req.params.id,
+      ownerId: req.user.id,
+    });
+
+    if (!repository) {
+      return res.status(404).json({
+        success: false,
+        error: "Repository not found",
+      });
+    }
+
+    const User = require("../models/User");
+    const owner = await User.findById(repository.ownerId);
+    const path = req.query.path || "";
+
+    const result = await giteaService.getContents(
+      owner.username,
+      repository.name,
+      path
+    );
+
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Get repository branches
+router.get("/:id/branches", authMiddleware, async (req, res) => {
+  try {
+    const repository = await Repository.findOne({
+      _id: req.params.id,
+      ownerId: req.user.id,
+    });
+
+    if (!repository) {
+      return res.status(404).json({
+        success: false,
+        error: "Repository not found",
+      });
+    }
+
+    const User = require("../models/User");
+    const owner = await User.findById(repository.ownerId);
+    const result = await giteaService.getBranches(
+      owner.username,
+      repository.name
+    );
+
+    res.json(result);
   } catch (error) {
     res.status(500).json({
       success: false,

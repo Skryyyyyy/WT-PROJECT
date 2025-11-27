@@ -28,13 +28,75 @@ const RepositoryDetail = () => {
   const [currentBranch, setCurrentBranch] = useState("main");
   const [loading, setLoading] = useState(true);
 
+  const loadFileTree = async (repo, path = "") => {
+    try {
+      const response = await repositoryService.getContents(repo._id, path);
+      if (response.success && Array.isArray(response.data)) {
+        const files = response.data.map((item) => ({
+          name: item.name,
+          type: item.type === "dir" ? "folder" : "file",
+          size: item.size ? `${(item.size / 1024).toFixed(2)} KB` : "-",
+          path: item.path,
+          download_url: item.download_url,
+        }));
+        setFileTree(files);
+      }
+    } catch (error) {
+      console.error("Error loading file tree:", error);
+      setFileTree([]);
+    }
+  };
+
+  const loadCommits = async (repo) => {
+    try {
+      console.log("Loading commits for repo:", repo);
+      const response = await repositoryService.getCommits(repo._id);
+      console.log("Commits response:", response);
+      if (response.success && Array.isArray(response.data)) {
+        setCommits(
+          response.data.map((commit) => ({
+            sha: commit.sha?.substring(0, 7) || "unknown",
+            message: commit.commit?.message || "No message",
+            author:
+              commit.commit?.author?.name || commit.author?.login || "Unknown",
+            date: commit.commit?.author?.date || commit.created,
+          }))
+        );
+      } else {
+        console.warn("No commits data or invalid format:", response);
+        setCommits([]);
+      }
+    } catch (error) {
+      console.error("Error loading commits:", error);
+      setCommits([]);
+    }
+  };
+
+  const loadBranches = async (repo) => {
+    try {
+      const response = await repositoryService.getBranches(repo._id);
+      if (response.success && Array.isArray(response.data)) {
+        const branchNames = response.data.map((b) => b.name);
+        setBranches(branchNames);
+        if (branchNames.length > 0) {
+          setCurrentBranch(branchNames[0]);
+        }
+      }
+    } catch (error) {
+      console.error("Error loading branches:", error);
+      setBranches(["master"]);
+    }
+  };
+
   const loadRepository = useCallback(async () => {
     try {
       const data = await repositoryService.getById(id);
       setRepository(data);
-      await loadFileTree(data);
-      await loadCommits(data);
-      await loadBranches(data);
+      await Promise.all([
+        loadFileTree(data),
+        loadCommits(data),
+        loadBranches(data),
+      ]);
     } catch (error) {
       console.error("Error loading repository:", error);
     } finally {
@@ -46,51 +108,21 @@ const RepositoryDetail = () => {
     loadRepository();
   }, [loadRepository]);
 
-  const loadFileTree = async (repo) => {
-    // Mock file tree - integrate with Gitea API
-    setFileTree([
-      { name: "README.md", type: "file", size: "1.2 KB" },
-      {
-        name: "src",
-        type: "folder",
-        children: [
-          { name: "index.js", type: "file", size: "3.4 KB" },
-          { name: "app.js", type: "file", size: "2.1 KB" },
-        ],
-      },
-      { name: "package.json", type: "file", size: "567 B" },
-      { name: ".gitignore", type: "file", size: "124 B" },
-    ]);
-  };
-
-  const loadCommits = async (repo) => {
-    // Mock commits - integrate with Gitea API
-    setCommits([
-      {
-        sha: "a1b2c3d",
-        message: "Initial commit",
-        author: "John Doe",
-        date: "2025-11-26T10:00:00Z",
-      },
-      {
-        sha: "e4f5g6h",
-        message: "Add features",
-        author: "Jane Smith",
-        date: "2025-11-25T15:30:00Z",
-      },
-    ]);
-  };
-
-  const loadBranches = async (repo) => {
-    setBranches(["main", "develop", "feature/new-ui"]);
-  };
-
-  const loadFile = async (path) => {
+  const loadFile = async (path, downloadUrl) => {
     setCurrentPath(path);
-    // Mock file content - integrate with Gitea API
-    setFileContent(
-      `// ${path}\nconst app = require('express')();\n\napp.get('/', (req, res) => {\n  res.send('Hello World!');\n});\n\nmodule.exports = app;`
-    );
+    try {
+      if (downloadUrl) {
+        // Fetch file content from Gitea
+        const response = await fetch(downloadUrl);
+        const content = await response.text();
+        setFileContent(content);
+      } else {
+        setFileContent(`// Unable to load content for ${path}`);
+      }
+    } catch (error) {
+      console.error("Error loading file:", error);
+      setFileContent(`// Error loading ${path}: ${error.message}`);
+    }
   };
 
   const getLanguage = (filename) => {
@@ -118,10 +150,22 @@ const RepositoryDetail = () => {
 
   const renderFileTree = (items, level = 0) => {
     return items.map((item, index) => (
-      <div key={index} style={{ marginLeft: `${level * 20}px` }}>
+      <div
+        key={index}
+        className="file-item"
+        style={{ paddingLeft: `${level * 20}px` }}
+      >
         <div
-          className="file-item"
-          onClick={() => item.type === "file" && loadFile(item.name)}
+          className="file-info"
+          onClick={() => {
+            if (item.type === "file") {
+              loadFile(item.path, item.download_url);
+            } else {
+              // For folders, load contents of that folder
+              loadFileTree({ _id: repository._id }, item.path);
+            }
+          }}
+          style={{ cursor: "pointer" }}
         >
           {item.type === "folder" ? <FiFolder /> : <FiFile />}
           <span>{item.name}</span>
@@ -194,43 +238,133 @@ const RepositoryDetail = () => {
       <div className="repo-content">
         {currentTab === "code" && (
           <div className="code-view">
-            <div className="file-tree-panel">
-              <div className="branch-selector">
-                <FiGitBranch />
-                <select
-                  value={currentBranch}
-                  onChange={(e) => setCurrentBranch(e.target.value)}
-                >
-                  {branches.map((branch) => (
-                    <option key={branch} value={branch}>
-                      {branch}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="file-tree">{renderFileTree(fileTree)}</div>
-            </div>
-
-            <div className="file-viewer">
-              {currentPath ? (
-                <>
-                  <div className="file-header">
-                    <span>{currentPath}</span>
+            {/* Git Push Instructions Section - Always show for repos with no commits */}
+            {commits.length === 0 && (
+              <div className="git-instructions-panel">
+                <div className="git-setup-header">
+                  <h3>
+                    Quick setup — if you've done this kind of thing before
+                  </h3>
+                  <div className="setup-tabs">
+                    <button className="setup-tab active">HTTPS</button>
+                    <button className="setup-tab">SSH</button>
                   </div>
-                  <SyntaxHighlighter
-                    language={getLanguage(currentPath)}
-                    style={vscDarkPlus}
-                    showLineNumbers
-                  >
-                    {fileContent}
-                  </SyntaxHighlighter>
-                </>
-              ) : (
-                <div className="no-file-selected">
-                  Select a file to view its contents
                 </div>
-              )}
-            </div>
+
+                <div className="git-url-box">
+                  <input
+                    type="text"
+                    value={repository?.cloneUrl || ""}
+                    readOnly
+                    className="git-url-input"
+                  />
+                  <button onClick={copyCloneUrl} className="git-copy-btn">
+                    <FiCopy />
+                  </button>
+                </div>
+
+                <div className="git-instructions">
+                  <h4>…or create a new repository on the command line</h4>
+                  <div className="git-code-box">
+                    <pre>{`echo "# ${repository?.name}" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin ${repository?.cloneUrl || ""}
+git push -u origin main`}</pre>
+                  </div>
+
+                  <h4>…or push an existing repository from the command line</h4>
+                  <div className="git-code-box">
+                    <pre>{`git remote add origin ${repository?.cloneUrl || ""}
+git branch -M main
+git push -u origin main`}</pre>
+                  </div>
+
+                  <h4>…or import code from another repository</h4>
+                  <p className="git-import-text">
+                    You can initialize this repository with code from a
+                    Subversion, Mercurial, or TFS project.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* File Browser and Viewer - Show when there are commits */}
+            {commits.length > 0 && (
+              <>
+                <div className="file-tree-panel">
+                  <div className="branch-selector">
+                    <FiGitBranch />
+                    <select
+                      value={currentBranch}
+                      onChange={(e) => setCurrentBranch(e.target.value)}
+                    >
+                      {branches.map((branch) => (
+                        <option key={branch} value={branch}>
+                          {branch}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="file-tree">{renderFileTree(fileTree)}</div>
+                </div>
+
+                <div className="file-viewer">
+                  {currentPath ? (
+                    <>
+                      <div className="file-header">
+                        <span>{currentPath}</span>
+                      </div>
+                      <SyntaxHighlighter
+                        language={getLanguage(currentPath)}
+                        style={vscDarkPlus}
+                        showLineNumbers
+                      >
+                        {fileContent}
+                      </SyntaxHighlighter>
+                    </>
+                  ) : (
+                    <div className="no-file-selected">
+                      <div
+                        className="clone-url-section"
+                        style={{ marginBottom: "20px" }}
+                      >
+                        <h4>Clone this repository</h4>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "10px",
+                            marginTop: "10px",
+                          }}
+                        >
+                          <input
+                            type="text"
+                            value={repository?.cloneUrl || ""}
+                            readOnly
+                            className="clone-input"
+                            style={{ flex: 1 }}
+                          />
+                          <button onClick={copyCloneUrl} className="copy-btn">
+                            <FiCopy /> Copy
+                          </button>
+                        </div>
+                      </div>
+                      <hr
+                        style={{
+                          border: "1px solid #30363d",
+                          margin: "20px 0",
+                        }}
+                      />
+                      <p style={{ color: "#8b949e" }}>
+                        Select a file to view its contents
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )}
 

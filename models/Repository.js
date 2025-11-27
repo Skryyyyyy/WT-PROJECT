@@ -1,12 +1,15 @@
 const mongoose = require("mongoose");
 
+// Load User model first to avoid MissingSchemaError
+require("./User");
+
 const repositorySchema = new mongoose.Schema(
   {
     name: {
       type: String,
       required: true,
       trim: true,
-      match: /^[a-zA-Z0-9-_]+$/,
+      match: /^[a-zA-Z0-9-_. ]+$/,
     },
     fullName: {
       type: String,
@@ -36,6 +39,10 @@ const repositorySchema = new mongoose.Schema(
       type: Number,
       default: null,
       sparse: true,
+    },
+    giteaOwner: {
+      type: String,
+      default: null,
     },
     giteaUrl: {
       type: String,
@@ -125,8 +132,6 @@ const repositorySchema = new mongoose.Schema(
 
 // Indexes
 repositorySchema.index({ ownerId: 1, name: 1 });
-repositorySchema.index({ fullName: 1 });
-repositorySchema.index({ giteaId: 1 }, { unique: true, sparse: true });
 repositorySchema.index({ visibility: 1 });
 repositorySchema.index({ createdAt: -1 });
 

@@ -162,6 +162,26 @@ async function getBranches(owner, repo) {
 }
 
 /**
+ * Get repository contents (files/folders)
+ */
+async function getContents(owner, repo, path = "") {
+  try {
+    const response = await giteaAPI.get(
+      `/repos/${owner}/${repo}/contents/${path}`
+    );
+    return {
+      success: true,
+      data: response.data,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.response?.data?.message || error.message,
+    };
+  }
+}
+
+/**
  * Create webhook for repository
  */
 async function createWebhook(owner, repo, webhookUrl) {
@@ -318,6 +338,7 @@ module.exports = {
   deleteRepository,
   getCommits,
   getBranches,
+  getContents,
   createWebhook,
   deleteWebhook,
   getWebhooks,

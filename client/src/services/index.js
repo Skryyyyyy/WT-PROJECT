@@ -36,6 +36,11 @@ export const repositoryService = {
     return response.data.repositories || response.data;
   },
 
+  sync: async () => {
+    const response = await api.post("/api/repositories/sync");
+    return response.data;
+  },
+
   getById: async (id) => {
     const response = await api.get(`/api/repositories/${id}`);
     return response.data.data || response.data;
@@ -53,6 +58,23 @@ export const repositoryService = {
 
   delete: async (id) => {
     const response = await api.delete(`/api/repositories/${id}`);
+    return response.data;
+  },
+
+  getCommits: async (id) => {
+    const response = await api.get(`/api/repositories/${id}/commits`);
+    return response.data;
+  },
+
+  getContents: async (id, path = "") => {
+    const response = await api.get(`/api/repositories/${id}/contents`, {
+      params: { path },
+    });
+    return response.data;
+  },
+
+  getBranches: async (id) => {
+    const response = await api.get(`/api/repositories/${id}/branches`);
     return response.data;
   },
 };

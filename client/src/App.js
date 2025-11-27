@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Repositories from "./pages/Repositories";
+import RepositoryDetail from "./pages/RepositoryDetail";
 import Workflows from "./pages/Workflows";
 import WorkflowBuilder from "./pages/WorkflowBuilder";
 import Commits from "./pages/Commits";
@@ -49,6 +50,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Repositories />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/repositories/:id"
+            element={
+              <PrivateRoute>
+                <RepositoryDetail />
               </PrivateRoute>
             }
           />

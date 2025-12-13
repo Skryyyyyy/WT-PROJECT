@@ -1,0 +1,385 @@
+.repository-detail {
+  min-height: 100vh;
+  background-color: #0d1117;
+  color: #c9d1d9;
+}
+
+.repo-header {
+  background-color: #161b22;
+  padding: 24px 48px;
+  border-bottom: 1px solid #30363d;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.repo-info h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #58a6ff;
+}
+
+.repo-info p {
+  color: #8b949e;
+  font-size: 14px;
+}
+
+.repo-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.clone-section {
+  display: flex;
+  gap: 8px;
+}
+
+.clone-url {
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: #c9d1d9;
+  width: 300px;
+  font-size: 13px;
+}
+
+.repo-tabs {
+  background-color: #161b22;
+  padding: 0 48px;
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid #30363d;
+}
+
+.repo-tabs button {
+  background: none;
+  border: none;
+  color: #8b949e;
+  padding: 16px 0;
+  font-size: 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s;
+}
+
+.repo-tabs button:hover {
+  color: #c9d1d9;
+}
+
+.repo-tabs button.active {
+  color: #c9d1d9;
+  border-bottom-color: #f78166;
+}
+
+.repo-content {
+  padding: 24px 48px;
+}
+
+.code-view {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+}
+
+.file-tree-panel {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.branch-selector {
+  padding: 12px;
+  border-bottom: 1px solid #30363d;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.branch-selector select {
+  flex: 1;
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  color: #c9d1d9;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.file-tree {
+  padding: 12px;
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 14px;
+  transition: background-color 0.2s;
+}
+
+.file-item:hover {
+  background-color: #21262d;
+}
+
+.file-item svg {
+  color: #58a6ff;
+}
+
+.file-size {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.file-viewer {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.file-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #30363d;
+  font-size: 14px;
+  color: #c9d1d9;
+}
+
+.no-file-selected {
+  padding: 48px;
+  text-align: center;
+  color: #8b949e;
+}
+
+.commits-list,
+.branches-list {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.commit-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid #30363d;
+}
+
+.commit-item:last-child {
+  border-bottom: none;
+}
+
+.commit-icon {
+  color: #58a6ff;
+}
+
+.commit-details {
+  flex: 1;
+}
+
+.commit-message {
+  font-size: 14px;
+  color: #c9d1d9;
+  margin-bottom: 4px;
+}
+
+.commit-meta {
+  font-size: 12px;
+  color: #8b949e;
+}
+
+.commit-sha {
+  font-family: monospace;
+  font-size: 12px;
+  color: #58a6ff;
+  background-color: #0d1117;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.branch-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #30363d;
+}
+
+.branch-item:last-child {
+  border-bottom: none;
+}
+
+.branch-item svg {
+  color: #58a6ff;
+}
+
+.default-badge {
+  margin-left: auto;
+  background-color: #238636;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+/* Git Instructions Panel - GitHub Style */
+.git-instructions-panel {
+  background-color: #0d1117;
+  padding: 32px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.git-setup-header {
+  margin-bottom: 16px;
+}
+
+.git-setup-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: #c9d1d9;
+  line-height: 1.5;
+}
+
+.setup-tabs {
+  display: inline-flex;
+  gap: 0;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.setup-tab {
+  background-color: transparent;
+  border: none;
+  border-right: 1px solid #30363d;
+  color: #58a6ff;
+  padding: 5px 16px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.setup-tab:last-child {
+  border-right: none;
+}
+
+.setup-tab:hover {
+  background-color: #161b22;
+}
+
+.setup-tab.active {
+  background-color: transparent;
+  color: #c9d1d9;
+}
+
+.git-url-box {
+  display: flex;
+  background-color: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 24px;
+  align-items: center;
+  gap: 8px;
+}
+
+.git-url-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: #58a6ff;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+  font-size: 14px;
+  outline: none;
+}
+
+.git-copy-btn {
+  background: transparent;
+  border: none;
+  color: #8b949e;
+  cursor: pointer;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s;
+}
+
+.git-copy-btn:hover {
+  color: #58a6ff;
+}
+
+.git-instructions h4 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 24px 0 12px 0;
+  color: #c9d1d9;
+}
+
+.git-code-box {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.copy-code-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: transparent;
+  border: 1px solid #30363d;
+  color: #58a6ff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.copy-code-btn:hover {
+  background: #30363d;
+  border-color: #58a6ff;
+}
+
+.git-code-box pre {
+  margin: 0;
+  padding-right: 60px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+  font-size: 13.6px;
+  color: #c9d1d9;
+  line-height: 20px;
+  white-space: pre;
+}
+
+.git-import-text {
+  color: #8b949e;
+  font-size: 14px;
+  margin: 8px 0;
+  line-height: 1.5;
+}

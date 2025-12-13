@@ -15,12 +15,12 @@ Start-Sleep -Seconds 5
 
 # Start Backend
 Write-Host "2️⃣  Starting Backend Server (Port 5000)..." -ForegroundColor Green
-$backend = Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd 'c:\WEB TECHNOLOGY\WT-LAB\project'; `$env:PORT='5000'; node server.js" -PassThru -WindowStyle Minimized
+$backend = Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd 'c:\WEB TECHNOLOGY\WT-LAB\project\backend'; `$env:PORT='5000'; node server.js" -PassThru -WindowStyle Minimized
 Start-Sleep -Seconds 3
 
 # Start Frontend
 Write-Host "3️⃣  Starting Frontend Server (Port 3001)..." -ForegroundColor Green
-$frontend = Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd 'c:\WEB TECHNOLOGY\WT-LAB\project\client'; npm start" -PassThru -WindowStyle Minimized
+$frontend = Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd 'c:\WEB TECHNOLOGY\WT-LAB\project\frontend'; npm start" -PassThru -WindowStyle Minimized
 Start-Sleep -Seconds 5
 
 Write-Host ""
